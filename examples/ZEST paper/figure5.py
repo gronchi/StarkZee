@@ -15,9 +15,9 @@ import matplotlib.pyplot as plt
 from starkzee.static_profile import calculate_static_profile
 from starkzee.ffm import calculate_ffm_profile
 from starkzee.utils import (
-    reduced_mass_rydberg_ev,
-    energy_ev_to_wavenumber_cm,
-    wavenumber_cm_to_energy_ev,
+    reduced_mass_rydberg_eV,
+    energy_eV_to_wavenumber_cm,
+    wavenumber_cm_to_energy_eV,
 )
 
 
@@ -57,20 +57,20 @@ def simulate_figure5():
 
     n_u, n_l, Z = 3, 1, 1
     ne    = 1e23    # m^-3  (10^17 cm^-3)
-    Te_ev = 100.0   # eV
-    Ti_ev = 100.0   # eV
+    Te_eV = 100.0   # eV
+    Ti_eV = 100.0   # eV
 
-    E0_ev = Z**2 * reduced_mass_rydberg_ev(Z, 1) * (1.0/n_l**2 - 1.0/n_u**2)
-    E0_cm = energy_ev_to_wavenumber_cm(E0_ev)
+    E0_eV = Z**2 * reduced_mass_rydberg_eV(Z, 1) * (1.0/n_l**2 - 1.0/n_u**2)
+    E0_cm = energy_eV_to_wavenumber_cm(E0_eV)
 
     wavenumbers_grid = np.linspace(-400.0, 400.0, 800)   # cm^-1
-    energies_ev = wavenumber_cm_to_energy_ev(E0_cm + wavenumbers_grid)
+    energies_eV = wavenumber_cm_to_energy_eV(E0_cm + wavenumbers_grid)
 
     print("  QS profile ...")
     pi_qs, sp_qs, sm_qs = calculate_static_profile(
         n_u=n_u, n_l=n_l, Z=Z, B=0.0,
-        Ne_m3=ne, Te_ev=Te_ev, Ti_ev=None,
-        energies_ev=energies_ev,
+        Ne_m3=ne, Te_eV=Te_eV, Ti_eV=None,
+        energies_eV=energies_eV,
         num_f=800, num_mu=6,
         use_screening=False,
         electron_model='zest',
@@ -80,8 +80,8 @@ def simulate_figure5():
     print("  FFM profile ...")
     pi_ffm, sp_ffm, sm_ffm = calculate_ffm_profile(
         n_u=n_u, n_l=n_l, Z=Z, B=0.0,
-        Ne_m3=ne, Te_ev=Te_ev, Ti_ev=Ti_ev, A_ion=1,
-        energies_ev=energies_ev,
+        Ne_m3=ne, Te_eV=Te_eV, Ti_eV=Ti_eV, A_ion=1,
+        energies_eV=energies_eV,
         num_f=800, num_mu=6,
         use_screening=False,
         electron_model='zest',
@@ -89,9 +89,9 @@ def simulate_figure5():
     I_ffm = pi_ffm + sp_ffm + sm_ffm
 
     # Convert [1/eV] → [1/cm^-1] then area-normalize over the wavenumber grid.
-    wn_per_ev = energy_ev_to_wavenumber_cm(1.0)
-    I_qs_cm   = I_qs  / wn_per_ev
-    I_ffm_cm  = I_ffm / wn_per_ev
+    wn_per_eV = energy_eV_to_wavenumber_cm(1.0)
+    I_qs_cm   = I_qs  / wn_per_eV
+    I_ffm_cm  = I_ffm / wn_per_eV
 
     area_qs  = np.trapezoid(I_qs_cm,  wavenumbers_grid)
     area_ffm = np.trapezoid(I_ffm_cm, wavenumbers_grid)

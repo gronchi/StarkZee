@@ -9,17 +9,17 @@ import numpy as np
 from scipy.integrate import trapezoid
 
 from starkzee.utils import (
-    energy_ev_to_frequency_thz,
-    energy_ev_to_wavelength_nm,
-    energy_ev_to_wavenumber_cm,
+    energy_eV_to_frequency_thz,
+    energy_eV_to_wavelength_nm,
+    energy_eV_to_wavenumber_cm,
 )
 
 
-def _canonical_profile(energies_ev, profiles):
-    energies = np.asarray(energies_ev, dtype=float)
+def _canonical_profile(energies_eV, profiles):
+    energies = np.asarray(energies_eV, dtype=float)
     values = np.asarray(profiles, dtype=float)
     if energies.ndim != 1 or energies.size < 2:
-        raise ValueError("energies_ev must be a one-dimensional grid with at least two points.")
+        raise ValueError("energies_eV must be a one-dimensional grid with at least two points.")
     if values.shape != (3, energies.size):
         raise ValueError("profiles must contain pi, sigma-plus, and sigma-minus arrays.")
     if not np.all(np.isfinite(energies)) or not np.all(np.isfinite(values)):
@@ -28,13 +28,13 @@ def _canonical_profile(energies_ev, profiles):
     if np.all(delta < 0):
         return energies[::-1], values[:, ::-1]
     if not np.all(delta > 0):
-        raise ValueError("energies_ev must be strictly monotonic.")
+        raise ValueError("energies_eV must be strictly monotonic.")
     return energies, values
 
 
-def profile_metrics(energies_ev, profiles):
+def profile_metrics(energies_eV, profiles):
     """Return area, centroid, peak, and polarization areas for one profile set."""
-    energies, values = _canonical_profile(energies_ev, profiles)
+    energies, values = _canonical_profile(energies_eV, profiles)
     component_areas = trapezoid(values, energies, axis=1)
     total = np.sum(values, axis=0)
     area = float(trapezoid(total, energies))
@@ -48,8 +48,8 @@ def profile_metrics(energies_ev, profiles):
     return {
         "area_total": area,
         "absolute_area_total": absolute_area,
-        "centroid_ev": centroid,
-        "peak_ev": peak,
+        "centroid_eV": centroid,
+        "peak_eV": peak,
         "component_areas": {
             "pi": float(component_areas[0]),
             "sigma_plus": float(component_areas[1]),
@@ -58,7 +58,7 @@ def profile_metrics(energies_ev, profiles):
     }
 
 
-def coordinate_jacobian_metrics(energies_ev, profiles):
+def coordinate_jacobian_metrics(energies_eV, profiles):
     """Check integrated strength after energy-density coordinate transforms.
 
     The input components are densities per eV. They are transformed to vacuum
@@ -67,14 +67,14 @@ def coordinate_jacobian_metrics(energies_ev, profiles):
     coordinates even though wavelength decreases as photon energy increases.
     Differences are finite-grid quadrature errors, not physical-model errors.
     """
-    energies, values = _canonical_profile(energies_ev, profiles)
+    energies, values = _canonical_profile(energies_eV, profiles)
     if np.any(energies <= 0.0):
         raise ValueError("coordinate Jacobians require positive photon energies.")
 
     energy_component_areas = trapezoid(values, energies, axis=1)
     energy_total_area = float(np.sum(energy_component_areas))
     result = {
-        "energy_ev": {
+        "energy_eV": {
             "coordinate_order_from_energy": "increasing",
             "area_total": energy_total_area,
             "area_relative_error": 0.0,
@@ -83,9 +83,9 @@ def coordinate_jacobian_metrics(energies_ev, profiles):
         }
     }
     conversions = {
-        "wavelength_nm": energy_ev_to_wavelength_nm,
-        "frequency_thz": energy_ev_to_frequency_thz,
-        "wavenumber_cm": energy_ev_to_wavenumber_cm,
+        "wavelength_nm": energy_eV_to_wavelength_nm,
+        "frequency_thz": energy_eV_to_frequency_thz,
+        "wavenumber_cm": energy_eV_to_wavenumber_cm,
     }
     for name, convert in conversions.items():
         coordinate = np.asarray(convert(energies), dtype=float)
@@ -117,22 +117,22 @@ def coordinate_jacobian_metrics(energies_ev, profiles):
     return result
 
 
-def compare_profiles(reference_energies_ev, reference_profiles,
-                     candidate_energies_ev, candidate_profiles,
-                     sample_energies_ev=None):
+def compare_profiles(reference_energies_eV, reference_profiles,
+                     candidate_energies_eV, candidate_profiles,
+                     sample_energies_eV=None):
     """Compare two profile sets, interpolating the candidate on their overlap.
 
     Full-window area and centroid changes are reported separately from shape
     errors on the common energy interval. ``reference_overlap_fraction`` is the
     fraction of the reference absolute area contained in that interval, making
     a narrow-window comparison explicit instead of silently treating it as
-    equivalent coverage. When ``sample_energies_ev`` is supplied, interpolate
+    equivalent coverage. When ``sample_energies_eV`` is supplied, interpolate
     both profiles at those caller-selected core/wing locations and report total
     and component intensities and their differences. Samples must lie in the
     common interval; no extrapolation is performed.
     """
-    ref_e, ref_p = _canonical_profile(reference_energies_ev, reference_profiles)
-    cand_e, cand_p = _canonical_profile(candidate_energies_ev, candidate_profiles)
+    ref_e, ref_p = _canonical_profile(reference_energies_eV, reference_profiles)
+    cand_e, cand_p = _canonical_profile(candidate_energies_eV, candidate_profiles)
     ref_metrics = profile_metrics(ref_e, ref_p)
     cand_metrics = profile_metrics(cand_e, cand_p)
 
@@ -159,8 +159,8 @@ def compare_profiles(reference_energies_ev, reference_profiles,
     ref_area = ref_metrics["area_total"]
     area_relative = ((cand_metrics["area_total"] - ref_area) / abs(ref_area)
                      if ref_area != 0 else None)
-    ref_centroid = ref_metrics["centroid_ev"]
-    cand_centroid = cand_metrics["centroid_ev"]
+    ref_centroid = ref_metrics["centroid_eV"]
+    cand_centroid = cand_metrics["centroid_eV"]
     centroid_delta = (cand_centroid - ref_centroid
                       if ref_centroid is not None and cand_centroid is not None
                       else None)
@@ -168,19 +168,19 @@ def compare_profiles(reference_energies_ev, reference_profiles,
         "reference": ref_metrics,
         "candidate": cand_metrics,
         "area_relative_error": area_relative,
-        "centroid_delta_ev": centroid_delta,
+        "centroid_delta_eV": centroid_delta,
         "shape_l1_relative_on_overlap": l1_relative,
         "shape_linf_relative_on_overlap": linf_relative,
         "reference_overlap_fraction": (overlap_abs_area / ref_abs_area
                                        if ref_abs_area > 0 else None),
-        "overlap_ev": [float(overlap_e[0]), float(overlap_e[-1])],
+        "overlap_eV": [float(overlap_e[0]), float(overlap_e[-1])],
     }
-    if sample_energies_ev is not None:
-        samples = np.asarray(sample_energies_ev, dtype=float)
+    if sample_energies_eV is not None:
+        samples = np.asarray(sample_energies_eV, dtype=float)
         if samples.ndim != 1 or samples.size == 0:
-            raise ValueError("sample_energies_ev must be a nonempty one-dimensional array.")
+            raise ValueError("sample_energies_eV must be a nonempty one-dimensional array.")
         if not np.all(np.isfinite(samples)):
-            raise ValueError("sample_energies_ev must be finite.")
+            raise ValueError("sample_energies_eV must be finite.")
         overlap_min = max(ref_e[0], cand_e[0])
         overlap_max = min(ref_e[-1], cand_e[-1])
         if np.any(samples < overlap_min) or np.any(samples > overlap_max):
@@ -197,7 +197,7 @@ def compare_profiles(reference_energies_ev, reference_profiles,
             reference_total = float(np.sum(reference_components))
             candidate_total = float(np.sum(candidate_components))
             sampled.append({
-                "energy_ev": float(energy),
+                "energy_eV": float(energy),
                 "reference_total": reference_total,
                 "candidate_total": candidate_total,
                 "absolute_difference": candidate_total - reference_total,

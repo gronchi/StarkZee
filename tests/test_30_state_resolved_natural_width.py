@@ -15,7 +15,7 @@ from starkzee.radiator import (
     einstein_a_substate_rates, natural_decay_rates,
 )
 from starkzee.static_profile import calculate_static_profile
-from starkzee.utils import reduced_mass_rydberg_ev
+from starkzee.utils import reduced_mass_rydberg_eV
 
 
 _BENCHMARK_PATH = (Path(__file__).parents[1] / "starkzee" / "data" /
@@ -100,10 +100,10 @@ def test_hydrogenic_substate_rates_scale_as_z_fourth_power():
 
 
 def _profile_kwargs():
-    e0 = reduced_mass_rydberg_ev(1, 1) * (1 / 2**2 - 1 / 3**2)
+    e0 = reduced_mass_rydberg_eV(1, 1) * (1 / 2**2 - 1 / 3**2)
     return dict(
-        n_u=3, n_l=2, Z=1, B=10.0, Ne_m3=1e14, Te_ev=1.0,
-        energies_ev=e0 + np.linspace(-2e-4, 2e-4, 201),
+        n_u=3, n_l=2, Z=1, B=10.0, Ne_m3=1e14, Te_eV=1.0,
+        energies_eV=e0 + np.linspace(-2e-4, 2e-4, 201),
         num_f=2, num_mu=2, use_screening=False,
         quadratic_zeeman=False, fine_structure=False, apply_doppler=False,
     )
@@ -129,7 +129,7 @@ def test_static_default_is_state_resolved_and_compatibility_mode_differs():
 
 def test_ffm_default_is_state_resolved_and_compatibility_mode_differs():
     kwargs = _profile_kwargs()
-    kwargs.update(Ti_ev=1.0, A_ion=1.0)
+    kwargs.update(Ti_eV=1.0, A_ion=1.0)
     default = np.array(calculate_ffm_profile(**kwargs))
     explicit = np.array(calculate_ffm_profile(
         **kwargs, natural_width_mode='state_resolved'))

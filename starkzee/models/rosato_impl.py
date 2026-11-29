@@ -41,15 +41,15 @@ def _load_file(filepath):
     return _FILE_CACHE[filepath]
 
 
-def _set_bounds(dens_cm3, temp_ev, bfield):
+def _set_bounds(dens_cm3, temp_eV, bfield):
     if any(not np.isfinite(x) or x < nodes[0] or x > nodes[-1]
-           for x, nodes in ((dens_cm3, density_val), (temp_ev, temperature_val), (bfield, B_val))):
+           for x, nodes in ((dens_cm3, density_val), (temp_eV, temperature_val), (bfield, B_val))):
         raise ValueError(
             f"Rosato: parameters out of range "
-            f"(Ne={dens_cm3:.2g} cm⁻³, T={temp_ev:.2g} eV, B={bfield:.2g} T)"
+            f"(Ne={dens_cm3:.2g} cm⁻³, T={temp_eV:.2g} eV, B={bfield:.2g} T)"
         )
     return tuple(int(np.clip(np.searchsorted(nodes, x, side='right'), 1, len(nodes)-1)) + 1
-                 for x, nodes in ((dens_cm3, density_val), (temp_ev, temperature_val), (bfield, B_val)))
+                 for x, nodes in ((dens_cm3, density_val), (temp_eV, temperature_val), (bfield, B_val)))
 
 
 def _set_name_file(n_upper, d_idx, t_idx, b_idx, angle_idx):
@@ -98,7 +98,7 @@ def _read_file(dir_path, names_str):
     return w_arr, ls_arr
 
 
-def _ls_interpol(dens_cm3, temp_ev, bfield, wmax, npts,
+def _ls_interpol(dens_cm3, temp_eV, bfield, wmax, npts,
                  w_arr, ls_arr, d_idx, t_idx, b_idx, negative_table_policy='warn'):
     if negative_table_policy not in ('warn', 'raise', 'clip'):
         raise ValueError("negative_table_policy must be 'warn', 'raise' or 'clip'.")
@@ -153,7 +153,7 @@ def _ls_interpol(dens_cm3, temp_ev, bfield, wmax, npts,
                 arr3[d, t] = arr2[d, t, 1] + (1. - bfield) * arr2[d, t, 0]
 
     u = np.log(dens_cm3 / density_val[d_idx-2]) / np.log(density_val[d_idx-1] / density_val[d_idx-2])
-    v = np.log(temp_ev / temperature_val[t_idx-2]) / np.log(temperature_val[t_idx-1] / temperature_val[t_idx-2])
+    v = np.log(temp_eV / temperature_val[t_idx-2]) / np.log(temperature_val[t_idx-1] / temperature_val[t_idx-2])
     ls = ((1-u)*(1-v)*arr3[0, 0] + u*(1-v)*arr3[1, 0]
           + (1-u)*v*arr3[0, 1] + u*v*arr3[1, 1])
 
@@ -163,7 +163,7 @@ def _ls_interpol(dens_cm3, temp_ev, bfield, wmax, npts,
     return ls
 
 
-def _estimate_fwhm_hz(n_u, Ne_m3, Ti_ev, B, A, lambda0_nm):
+def _estimate_fwhm_hz(n_u, Ne_m3, Ti_eV, B, A, lambda0_nm):
     """Total lineshape FWHM estimate [Hz] — mirrors pystark.estimate_fwhm.
 
     Voigt-combined Stark (Griem) and Doppler widths plus the linear Zeeman
@@ -172,21 +172,21 @@ def _estimate_fwhm_hz(n_u, Ne_m3, Ti_ev, B, A, lambda0_nm):
     from starkzee.models.analytical import _fwhm_doppler_nm, _fwhm_stark_griem_nm
 
     c_over_l2       = C / (lambda0_nm * 1e-9)**2
-    fwhm_doppler_hz = _fwhm_doppler_nm(lambda0_nm, Ti_ev, A) * 1e-9 * c_over_l2
+    fwhm_doppler_hz = _fwhm_doppler_nm(lambda0_nm, Ti_eV, A) * 1e-9 * c_over_l2
     fwhm_stark_hz   = _fwhm_stark_griem_nm(n_u, Ne_m3)       * 1e-9 * c_over_l2
     zeeman_hz       = E / (4.0 * np.pi * M_E) * B
     fwhm = 0.5346 * fwhm_stark_hz + np.sqrt(0.2166 * fwhm_stark_hz**2 + fwhm_doppler_hz**2)
     return fwhm + zeeman_hz
 
 
-def rosato(wavelengths_nm, n_u, n_l, B, Ne_m3, Te_ev, Ti_ev,
-           view_angle_deg=90.0, species='H', negative_table_policy='warn'):
+def rosato(wavelengths_nm, n_u, n_l, B, Ne_m3, Te_eV, Ti_eV,
+           theta_deg=90.0, species='H', negative_table_policy='warn'):
     """Rosato Stark-Zeeman-Doppler profile using local tabulated data.
 
     Supports H/D Balmer transitions n_u=3..7 to n_l=2. Density is in
     m^-3 at this API; the table uses 1e13..1e16 cm^-3. The temperature axis
-    is Ti_ev for D and 2*Ti_ev for the approximate H isotope mapping, with
-    effective temperature 0.316..31.6 eV. Te_ev is accepted for signature
+    is Ti_eV for D and 2*Ti_eV for the approximate H isotope mapping, with
+    effective temperature 0.316..31.6 eV. Te_eV is accepted for signature
     compatibility and is not a table coordinate. B is in [0, 5] T; all
     endpoints are included. Temperature/isotope mapping is an approximation.
 
@@ -217,7 +217,7 @@ def rosato(wavelengths_nm, n_u, n_l, B, Ne_m3, Te_ev, Ti_ev,
     # Isotope fudge: Rosato tables are for D; doubling T approximates halving mass (H)
     cc = 2 if A == 1 else 1
     dens_cm3 = Ne_m3 * 1e-6
-    temp_eff = cc * Ti_ev
+    temp_eff = cc * Ti_eV
 
     d_idx, t_idx, b_idx = _set_bounds(dens_cm3, temp_eff, B)
 
@@ -228,9 +228,9 @@ def rosato(wavelengths_nm, n_u, n_l, B, Ne_m3, Te_ev, Ti_ev,
     npts = 2001                       # pystark's default internal resolution
 
     # Detuning axis spans 12 × estimated FWHM, exactly like pystark.make_rosato.
-    fwhm_est_hz = _estimate_fwhm_hz(n_u, Ne_m3, Ti_ev, B, A, lambda0_nm)
-    wmax_ev = 12.0 * fwhm_est_hz * H / E
-    det_ev  = np.linspace(-wmax_ev, wmax_ev, npts)
+    fwhm_est_hz = _estimate_fwhm_hz(n_u, Ne_m3, Ti_eV, B, A, lambda0_nm)
+    wmax_eV = 12.0 * fwhm_est_hz * H / E
+    det_eV  = np.linspace(-wmax_eV, wmax_eV, npts)
 
     # Balmer lines only; n_l == 2 assumed (Rosato is Balmer-only)
     line_name  = _LINE_NAMES[n_u - 3]
@@ -241,14 +241,14 @@ def rosato(wavelengths_nm, n_u, n_l, B, Ne_m3, Te_ev, Ti_ev,
     for angle_idx in range(2):
         names_str = _set_name_file(n_u, d_idx, t_idx, b_idx, angle_idx)
         w_arr, ls_arr = _read_file(data_dir, names_str)
-        lss[:, angle_idx] = _ls_interpol(dens_cm3, temp_eff, B, wmax_ev, npts,
+        lss[:, angle_idx] = _ls_interpol(dens_cm3, temp_eff, B, wmax_eV, npts,
                                           w_arr, ls_arr, d_idx, t_idx, b_idx, negative_table_policy)
 
-    theta = np.deg2rad(view_angle_deg)
+    theta = np.deg2rad(theta_deg)
     ls_sz = lss[:, 0] * np.sin(theta)**2 + lss[:, 1] * np.cos(theta)**2
 
     # Detuning (eV) → absolute frequency [Hz]; intensity 1/eV → 1/Hz; area-normalize.
-    freqs    = E * det_ev / H + freq_ctr
+    freqs    = E * det_eV / H + freq_ctr
     ls_sz_hz = ls_sz * H / E
     ls_sz_hz /= trapz(ls_sz_hz, freqs)
 
@@ -266,7 +266,7 @@ def rosato(wavelengths_nm, n_u, n_l, B, Ne_m3, Te_ev, Ti_ev,
     freq_conv = np.linspace(freq_axis[0]  - extra // 2 * dfreq,
                              freq_axis[-1] + extra // 2 * dfreq,
                              len(freq_axis) + extra)
-    fwhm_d_hz = _fwhm_doppler_nm(lambda0_nm, Ti_ev, A) * 1e-9 * C / lambda0_m**2
+    fwhm_d_hz = _fwhm_doppler_nm(lambda0_nm, Ti_eV, A) * 1e-9 * C / lambda0_m**2
     sigma_hz  = fwhm_d_hz / _SIGMA2FWHM
     ls_d      = np.exp(-0.5 * ((freq_conv - freq_ctr) / sigma_hz)**2)
     ls_d     /= ls_d.sum()

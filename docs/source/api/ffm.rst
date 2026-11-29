@@ -64,7 +64,7 @@ numerator and changes only the finite-ion-dynamics closure. This impact-limit mo
 binning, per-SDT frequency-dependent widths, and the legacy numerical-inversion
 switch until equivalent complex-weight formulations are independently tested.
 
-``interference_group_tolerance_ev`` enables a separate experimental grouping
+``interference_group_tolerance_eV`` enables a separate experimental grouping
 closure. Nearby modes are grouped in frequency and width, their complex
 residues are summed, and the effective pole preserves the first complex pole
 moment. StarkZee accepts the result only if all grouped real residues are

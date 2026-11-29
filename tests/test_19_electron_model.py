@@ -63,8 +63,8 @@ def test_vectorized_detuning():
 
 def test_static_default_is_ferri():
     en = np.linspace(2.5, 2.6, 300)
-    base = dict(n_u=4, n_l=2, Z=1, B=B, Ne_m3=NE, Te_ev=TE,
-                energies_ev=en, num_f=10, num_mu=4)
+    base = dict(n_u=4, n_l=2, Z=1, B=B, Ne_m3=NE, Te_eV=TE,
+                energies_eV=en, num_f=10, num_mu=4)
     d_default = calculate_static_profile(**base)
     d_ferri = calculate_static_profile(**base, electron_model='ferri')
     for a, b in zip(d_default, d_ferri):
@@ -73,8 +73,8 @@ def test_static_default_is_ferri():
 
 def test_static_zest_differs():
     en = np.linspace(2.5, 2.6, 300)
-    base = dict(n_u=4, n_l=2, Z=1, B=B, Ne_m3=NE, Te_ev=TE,
-                energies_ev=en, num_f=10, num_mu=4)
+    base = dict(n_u=4, n_l=2, Z=1, B=B, Ne_m3=NE, Te_eV=TE,
+                energies_eV=en, num_f=10, num_mu=4)
     d_ferri = calculate_static_profile(**base, electron_model='ferri')
     d_zest = calculate_static_profile(**base, electron_model='zest')
     assert not np.allclose(d_ferri[0], d_zest[0])
@@ -83,8 +83,8 @@ def test_static_zest_differs():
 
 def test_lineprofile_forwards_electron_model():
     en = np.linspace(2.5, 2.6, 300)
-    lp = LineProfile(n_u=4, n_l=2, B=B, Ne_m3=NE, Te_ev=TE)
-    lp.compute_profile(en, grid_type='energy_ev', num_f=10, num_mu=4,
+    lp = LineProfile(n_u=4, n_l=2, B=B, Ne_m3=NE, Te_eV=TE)
+    lp.compute_profile(en, grid_type='energy_eV', num_f=10, num_mu=4,
                        electron_model='zest-lee')
     assert np.all(np.isfinite(lp.profile))
 
@@ -150,8 +150,8 @@ def test_r2_scaling_rejects_unknown_closure():
 
 def test_operator_default_off():
     en = np.linspace(2.45, 2.65, 400)
-    base = dict(n_u=4, n_l=2, Z=1, B=B, Ne_m3=NE, Te_ev=TE,
-                energies_ev=en, num_f=10, num_mu=4)
+    base = dict(n_u=4, n_l=2, Z=1, B=B, Ne_m3=NE, Te_eV=TE,
+                energies_eV=en, num_f=10, num_mu=4)
     d_default = calculate_static_profile(**base)
     d_off = calculate_static_profile(**base, electron_operator=False)
     for a, b in zip(d_default, d_off):
@@ -160,8 +160,8 @@ def test_operator_default_off():
 
 def test_operator_changes_profile_but_conserves_norm():
     en = np.linspace(2.35, 2.75, 1500)   # wide window so wings are captured
-    base = dict(n_u=4, n_l=2, Z=1, B=B, Ne_m3=NE, Te_ev=TE,
-                energies_ev=en, num_f=14, num_mu=6)
+    base = dict(n_u=4, n_l=2, Z=1, B=B, Ne_m3=NE, Te_eV=TE,
+                energies_eV=en, num_f=14, num_mu=6)
     d_sc = calculate_static_profile(**base, electron_operator=False)
     d_op = calculate_static_profile(**base, electron_operator=True)
     assert not np.allclose(d_sc[0], d_op[0])
@@ -173,8 +173,8 @@ def test_operator_changes_profile_but_conserves_norm():
 
 def test_operator_composes_with_zest_model():
     en = np.linspace(2.45, 2.65, 400)
-    base = dict(n_u=4, n_l=2, Z=1, B=B, Ne_m3=NE, Te_ev=TE,
-                energies_ev=en, num_f=10, num_mu=4)
+    base = dict(n_u=4, n_l=2, Z=1, B=B, Ne_m3=NE, Te_eV=TE,
+                energies_eV=en, num_f=10, num_mu=4)
     d_zest_scalar = calculate_static_profile(**base, electron_model='zest')
     d_zest_op = calculate_static_profile(**base, electron_model='zest',
                                          electron_operator=True)
@@ -185,10 +185,10 @@ def test_operator_composes_with_zest_model():
 def test_ffm_numerical_inversion_matches_analytical():
     en = np.linspace(1.88, 1.90, 50)
     # Using a small number of quadrature points to avoid memory issues (2x2 grid)
-    p_ana = calculate_ffm_profile(n_u=3, n_l=2, Z=1, B=1.0, Ne_m3=1e23, Te_ev=1.0, Ti_ev=1.0, A_ion=1.0,
-                                  energies_ev=en, num_f=2, num_mu=2, numerical_inversion=False)
-    p_num = calculate_ffm_profile(n_u=3, n_l=2, Z=1, B=1.0, Ne_m3=1e23, Te_ev=1.0, Ti_ev=1.0, A_ion=1.0,
-                                  energies_ev=en, num_f=2, num_mu=2, numerical_inversion=True)
+    p_ana = calculate_ffm_profile(n_u=3, n_l=2, Z=1, B=1.0, Ne_m3=1e23, Te_eV=1.0, Ti_eV=1.0, A_ion=1.0,
+                                  energies_eV=en, num_f=2, num_mu=2, numerical_inversion=False)
+    p_num = calculate_ffm_profile(n_u=3, n_l=2, Z=1, B=1.0, Ne_m3=1e23, Te_eV=1.0, Ti_eV=1.0, A_ion=1.0,
+                                  energies_eV=en, num_f=2, num_mu=2, numerical_inversion=True)
     # Ensure they match for all three polarizations
     for a, b in zip(p_ana, p_num):
         assert np.allclose(a, b, rtol=1e-5, atol=1e-7)

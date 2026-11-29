@@ -23,7 +23,7 @@ from starkzee.radiator import (
     line_strength, oscillator_strength, einstein_a
 )
 from scipy.constants import fine_structure as FINE_STRUCTURE, hbar as HBAR, e as E_CHARGE
-from starkzee.utils import RYDBERG_EV, energy_ev_to_wavelength_nm, reduced_mass_rydberg_ev
+from starkzee.utils import RYDBERG_EV, energy_eV_to_wavelength_nm, reduced_mass_rydberg_eV
 
 
 def relerr(got, ref):
@@ -202,11 +202,11 @@ def test_profile_integral_vs_line_strength(n_u, n_l, Z):
     """∫(π+σ+σ-)dE ≈ S_ul at B≈0 and very low Ne (within 5%)."""
     from starkzee.static_profile import calculate_static_profile
     Ne, Te = 1e20, 1.0
-    E0 = (Z**2) * reduced_mass_rydberg_ev(Z, 1) * (1.0/n_l**2 - 1.0/n_u**2)
+    E0 = (Z**2) * reduced_mass_rydberg_eV(Z, 1) * (1.0/n_l**2 - 1.0/n_u**2)
     energies = E0 + np.linspace(-0.005, 0.005, 3000)
     pi, sp, sm = calculate_static_profile(
-        n_u=n_u, n_l=n_l, Z=Z, B=1e-6, Ne_m3=Ne, Te_ev=Te,
-        energies_ev=energies, num_f=20, num_mu=8,
+        n_u=n_u, n_l=n_l, Z=Z, B=1e-6, Ne_m3=Ne, Te_eV=Te,
+        energies_eV=energies, num_f=20, num_mu=8,
         fine_structure=False, quadratic_zeeman=False,
         frequency_dependent_width=False
     )
@@ -234,7 +234,7 @@ def test_transition_wavelength_vs_nist(n_u, n_l, Z):
     The 0.1% tolerance covers these known systematic offsets.
     """
     E0       = (Z**2) * RYDBERG_EV * (1.0/n_l**2 - 1.0/n_u**2)
-    lam_code = energy_ev_to_wavelength_nm(E0)
+    lam_code = energy_eV_to_wavelength_nm(E0)
     lam_nist = WAVELENGTH_NIST_NM[(n_u, n_l, Z)]
     err = relerr(lam_code, lam_nist)
     assert err < 1e-3, (

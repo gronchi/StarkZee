@@ -37,14 +37,15 @@ field B, accounting for:
 Multi-electron lines use the same solvers through a radiator object built from
 LS terms or J-level data (FAC, Cowan RCG). Ready-made radiators cover
 He I 447.1 nm and Li-like C IV, N V and O VI n = 5 → 4 (see
-:doc:`manual_multielectron`).
+:doc:`manual_multielectron`); other lines can be built from NIST ASD levels or
+read in the line format of zeemanpb (:doc:`api/spectra`, :doc:`api/ls_lines`).
 
 .. code-block:: python
 
     import numpy as np
     from starkzee.line_profile import LineProfile
 
-    lp = LineProfile(n_u=3, n_l=2, B=5.0, Ne_m3=1e20, Te_ev=5.0)
+    lp = LineProfile(n_u=3, n_l=2, B=5.0, Ne_m3=1e20, Te_eV=5.0)
     energies = lp.E0 + np.linspace(-0.005, 0.005, 1000)
     lp.compute_profile(energies, num_f=30, num_mu=8)
 

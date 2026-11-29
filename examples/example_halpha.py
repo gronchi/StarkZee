@@ -18,15 +18,15 @@ import sys, os
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
 
 from starkzee.static_profile import calculate_static_profile, discrete_transitions
-from starkzee.utils import reduced_mass_rydberg_ev
+from starkzee.utils import reduced_mass_rydberg_eV
 
 # ── Parameters ────────────────────────────────────────────────────────────────
 
 Z, n_u, n_l = 1, 3, 2
 A           = 1          # atomic mass (1 = H)
-Te_ev       = .5
-Ti_ev       = .5
-E0 = (Z**2) * reduced_mass_rydberg_ev(Z, A) * (1.0 / n_l**2 - 1.0 / n_u**2)
+Te_eV       = .5
+Ti_eV       = .5
+E0 = (Z**2) * reduced_mass_rydberg_eV(Z, A) * (1.0 / n_l**2 - 1.0 / n_u**2)
 
 B_VALS  = [0.0, 3.0, 10.0]        # Tesla
 NE_ROWS = [
@@ -35,7 +35,7 @@ NE_ROWS = [
 ]
 NPTS = 500   # Voigt bakes in Doppler; grid only needs to resolve ~Doppler width (~50 ueV)
 
-POL_COLOR = {0: "#e74c3c", -1: "#3498db", 1: "#2ecc71"}
+POL_COLOR = {0: "#e74c3c", 1: "#3498db", -1: "#2ecc71"}  # keyed by delta_m: π, σ+, σ−
 
 # ── Precompute stick spectra (field-independent per B) ────────────────────────
 
@@ -63,12 +63,12 @@ for row, (Ne, det_range) in enumerate(NE_ROWS):
 
         pi, sp, sm = calculate_static_profile(
             n_u=n_u, n_l=n_l, Z=Z, B=B,
-            Ne_m3=Ne, Te_ev=Te_ev,
-            energies_ev=energies,
+            Ne_m3=Ne, Te_eV=Te_eV,
+            energies_eV=energies,
             num_f=25, num_mu=8,
             fine_structure=True,
             frequency_dependent_width=True,
-            Ti_ev=Ti_ev, species='H',
+            Ti_eV=Ti_eV, species='H',
         )
 
         # 90° transverse: I = I_π + ½(I_σ+ + I_σ−)
@@ -85,20 +85,20 @@ for row, (Ne, det_range) in enumerate(NE_ROWS):
         ax.plot(det_plot, transverse / norm, "k",       lw=1.8, label="Transverse")
         ax.plot(det_plot, pi / norm,         color=POL_COLOR[0],
                 lw=1.1, ls="--", alpha=0.85, label="π")
-        ax.plot(det_plot, 0.5*(sp+sm) / norm, color=POL_COLOR[-1],
+        ax.plot(det_plot, 0.5*(sp+sm) / norm, color=POL_COLOR[1],
                 lw=1.1, ls=":",  alpha=0.85, label="½(σ+σ−)")
 
         # ── Stick spectrum overlay (scaled to 0.45 of plot height) ────────
         tr      = sticks[B]
-        det_stk = (tr["energy_ev"] - E_center) * 1e3
+        det_stk = (tr["energy_eV"] - E_center) * 1e3
         s_stk   = tr["strength"] / tr["strength"].max() * 0.45
-        for q in [0, -1, 1]:
-            mask = (tr["q"] == q) & (np.abs(det_stk) <= det_range)
+        for dm in [0, 1, -1]:
+            mask = (tr["delta_m"] == dm) & (np.abs(det_stk) <= det_range)
             if mask.any():
                 ax.vlines(det_stk[mask], 0, s_stk[mask],
-                          colors=POL_COLOR[q], alpha=0.35, lw=1.0)
+                          colors=POL_COLOR[dm], alpha=0.35, lw=1.0)
                 ax.plot(det_stk[mask], s_stk[mask], '.',
-                          color=POL_COLOR[q], alpha=0.35, lw=1.0)
+                          color=POL_COLOR[dm], alpha=0.35, lw=1.0)
 
         # ── Axes decoration ───────────────────────────────────────────────
         ax.set_title(
@@ -119,7 +119,7 @@ print("Done.  Saving example_halpha.png …")
 
 fig.suptitle(
     f"H Balmer-α  (n=3→2, Z=1)  ·  Static Stark-Zeeman + Doppler  ·"
-    f"  $T_e = T_i$ = {Te_ev:.1f} eV",
+    f"  $T_e = T_i$ = {Te_eV:.1f} eV",
     fontsize=13
 )
 plt.savefig(os.path.join(os.path.dirname(__file__), "example_halpha.png"), dpi=150, bbox_inches="tight")

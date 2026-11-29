@@ -66,7 +66,7 @@ a plasma-averaged profile.
 
 Here ``ν_i`` denotes the ion jumping rate in energy units (the code multiplies
 the rate in s\ :sup:`-1` by :math:`\hbar`).  FFM becomes more relevant as the
-ions move faster (larger ``Ti_ev`` and smaller ion mass), and for line cores
+ions move faster (larger ``Ti_eV`` and smaller ion mass), and for line cores
 whose Stark-dressed structure is not well separated, often at lower magnetic
 field or higher principal quantum number.  Density changes both the
 microfield distribution and its fluctuation rate, so density alone is not a
@@ -98,7 +98,7 @@ Basic profile
     from starkzee.line_profile import LineProfile
 
     # Hα (n=3→2), DIII-D edge conditions
-    lp = LineProfile(n_u=3, n_l=2, B=5.0, Ne_m3=1e20, Te_ev=5.0)
+    lp = LineProfile(n_u=3, n_l=2, B=5.0, Ne_m3=1e20, Te_eV=5.0)
 
     # Build an energy grid ±3 nm around the line center
     lam0 = lp.E0_wavelength_nm        # ≈ 656.1 nm
@@ -134,9 +134,9 @@ Discrete transition stick spectrum
     disc = lp.discrete
     print(disc)          # DiscreteTransitions(89 transitions, ...)
 
-    # Sorted by energy; q = 0 (π), -1 (σ+, blue-shifted), +1 (σ-, red-shifted)
-    for E, q, S in zip(disc.energy_ev, disc.q, disc.strength):
-        print(f"  E={E:.4f} eV  q={q:+d}  |d|²={S:.4e} a₀²")
+    # Sorted by energy; delta_m = m_u - m_l: 0 (π), +1 (σ+, blue-shifted), -1 (σ-, red-shifted)
+    for E, dm, S in zip(disc.energy_eV, disc.delta_m, disc.strength):
+        print(f"  E={E:.4f} eV  Δm={dm:+d}  |d|²={S:.4e} a₀²")
 
     transition_rates = disc.einstein_a_s  # s^-1, one per returned transition
     upper_rates = disc.upper_partial_decay_rate_s  # s^-1, one per upper state
@@ -167,12 +167,41 @@ Balmer series at once
 
     profiles = {}
     for n_u, n_l, label in lines:
-        lp = LineProfile(n_u=n_u, n_l=n_l, B=B, Ne_m3=Ne, Te_ev=Te)
+        lp = LineProfile(n_u=n_u, n_l=n_l, B=B, Ne_m3=Ne, Te_eV=Te)
         HC = 1239.84193
         lam0 = lp.E0_wavelength_nm
         energies = np.linspace(HC/(lam0+2), HC/(lam0-2), 800)
         lp.compute_profile(energies, num_f=30, num_mu=8)
         profiles[label] = lp
+
+Naming ions, and levels from NIST
+----------------------------------
+
+Spectra are named in spectroscopic notation or by charge; ``"C IV"``, ``"C3+"`` and
+``"C+++"`` are the same ion.
+
+.. code-block:: python
+
+    from starkzee.radiators import HydrogenicTransition
+    from starkzee.single_valence import single_valence_transition
+    from starkzee.nist import nist_single_valence
+
+    lp = LineProfile(n_u=3, n_l=2, B=2.0, Ne_m3=1e20, Te_eV=5.0, species="D I")
+    he2 = HydrogenicTransition.from_spectrum("He II", 4, 3, B=2.0)     # or "He+"
+    c4 = single_valence_transition("C3+", 5, 4, B=2.0)                 # bundled C IV table
+    mg2 = single_valence_transition(nist_single_valence("Mg II"), 4, 3, B=2.0)   # levels from NIST ASD
+
+LS-multiplet lines in the JSON / dict format of zeemanpb, from a file or from NIST ASD:
+
+.. code-block:: python
+
+    from starkzee.ls_lines import ls_line
+    from starkzee.nist import nist_line
+
+    he = ls_line("He I 5876", B=3.0, lines="ls_lines.json")
+    c4 = ls_line(nist_line("C IV", ("1s2.3s", "2S"), ("1s2.3p", "2P*")), B=3.0)
+
+See :doc:`api/spectra` and :doc:`api/ls_lines`.
 
 Lower-level API
 ---------------
@@ -192,8 +221,8 @@ called directly for more control:
 
     pi, sig_plus, sig_minus = calculate_static_profile(
         n_u=3, n_l=2, Z=1, B=5.0,
-        Ne_m3=1e20, Te_ev=5.0,
-        energies_ev=energies,
+        Ne_m3=1e20, Te_eV=5.0,
+        energies_eV=energies,
         num_f=30, num_mu=8,
     )
 
@@ -201,7 +230,7 @@ FFM (dynamic ion) profile
 -------------------------
 
 Use the FFM when the ion microfield changes appreciably on the line-formation
-timescale.  From ``LineProfile``, set ``Ti_ev`` on the constructor and call
+timescale.  From ``LineProfile``, set ``Ti_eV`` on the constructor and call
 :meth:`~starkzee.line_profile.LineProfile.compute_ffm_profile` instead of
 ``compute_profile``.  It populates the same result attributes
 (``profile_pi``, ``profile``, ``profile_transverse``, ...) and applies Doppler
@@ -210,7 +239,7 @@ broadening by default:
 .. code-block:: python
 
     lp_ffm = LineProfile(n_u=3, n_l=2, B=5.0,
-                         Ne_m3=1e23, Te_ev=5.0, Ti_ev=0.1)
+                         Ne_m3=1e23, Te_eV=5.0, Ti_eV=0.1)
     lp_ffm.compute_ffm_profile(energies, num_f=30, num_mu=8,
                                sdt_bin_tol=1e-5)
     plt.plot(lp_ffm.wavelengths_nm, lp_ffm.profile_transverse)
@@ -230,8 +259,8 @@ called directly for more control:
 
     pi, sp, sm = calculate_ffm_profile(
         n_u=3, n_l=2, Z=1, B=5.0,
-        Ne_m3=1e23, Te_ev=5.0, Ti_ev=0.1,
-        A_ion=1, energies_ev=energies,
+        Ne_m3=1e23, Te_eV=5.0, Ti_eV=0.1,
+        A_ion=1, energies_eV=energies,
         num_f=30, num_mu=8, sdt_bin_tol=1e-5,
     )
 
@@ -255,9 +284,9 @@ Doppler and instrumental broadening
 
 Doppler broadening can be applied inside either solver:
 
-- The static path includes it when ``Ti_ev`` is set on ``LineProfile`` (or
+- The static path includes it when ``Ti_eV`` is set on ``LineProfile`` (or
   passed directly to ``calculate_static_profile``).
-- The FFM path requires ``Ti_ev`` for the ion fluctuation rate and applies
+- The FFM path requires ``Ti_eV`` for the ion fluctuation rate and applies
   Doppler broadening by default; pass ``apply_doppler=False`` to disable it.
 
 Instrumental broadening is never automatic.  The standalone
@@ -277,12 +306,12 @@ that already included Doppler inside its solver.  Both helpers require a
     # Compute directly on a uniform *wavelength* grid so lam below is uniform
     # (an energy grid mapped through E=hc/lambda is not uniform in wavelength).
     lam = np.linspace(lp.E0_wavelength_nm - 3, lp.E0_wavelength_nm + 3, 1000)
-    # This lp has no Ti_ev, so the static result below is Doppler-free.
+    # This lp has no Ti_eV, so the static result below is Doppler-free.
     lp.compute_profile(lam, grid_type='wavelength_nm', num_f=30, num_mu=8)
     total = lp.profile_transverse
 
     # Doppler: Ti=0.5 eV, hydrogen emitter (species='H')
-    broadened = apply_doppler_broadening(lam, total, Ti_ev=0.5, species='H')
+    broadened = apply_doppler_broadening(lam, total, Ti_eV=0.5, species='H')
 
     # Instrument: FWHM = 0.05 nm
     broadened = apply_instrument_broadening(lam, broadened, fwhm_nm=0.05)

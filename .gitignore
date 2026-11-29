@@ -37,6 +37,7 @@ env/
 !docs/requirements.txt
 *.dat
 *.csv
+!tests/data/*.csv
 
 # LaTeX build artifacts
 *.aux

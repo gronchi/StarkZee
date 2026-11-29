@@ -5,7 +5,7 @@ import numpy as np
 import pytest
 
 from starkzee.level_collision import (
-    build_level_collision_operator, cutoff_frequency_ev, impact_factors, line_center_factor,
+    build_level_collision_operator, cutoff_frequency_eV, impact_factors, line_center_factor,
 )
 from starkzee.ls_radiator import LSTerm, LSTransition, hydrogenic_radial, one_electron_reduced
 from starkzee.radiators import HydrogenicTransition
@@ -24,7 +24,7 @@ def hydrogen_ls(B):
     hyd = HydrogenicTransition(3, 2, 1, B, quadratic_zeeman=False, use_empirical_data=False)
     ls = LSTransition(up, lo, hydrogen_couplings(up, lo, 3, 2), B, mass_amu=emitter_mass_amu(1), g_s=G_S,
                       collision_n=3, collision_Z=1, collision_n_lower=2,
-                      reference_energy_ev=hyd.E0_physical)
+                      reference_energy_eV=hyd.E0_physical)
     return hyd, ls
 
 
@@ -32,14 +32,14 @@ def hydrogen_ls(B):
     dict(electron_interference=True, frequency_dependent_width=False),
     dict(electron_operator=True, electron_model="pppb-intra"),
     dict(electron_model="pppb-intra"),
-    dict(electron_operator=True, electron_model="pppb-intra", frequency_dependent_width=False, Ti_ev=2.0),
+    dict(electron_operator=True, electron_model="pppb-intra", frequency_dependent_width=False, Ti_eV=2.0),
 ])
 def test_hydrogen_from_ls_terms_reproduces_hydrogenic_electron_broadening(options):
     B = 2.0
     hyd, ls = hydrogen_ls(B)
-    assert max(abs(e1 - e2) for e1 in ls._collision_u.energies_ev for e2 in ls._collision_u.energies_ev) \
-        < cutoff_frequency_ev(NE, TE, B)                    # fine-structure gaps below the cutoff
-    kw = dict(Ne_m3=NE, Te_ev=TE, energies_ev=GRID, num_f=5, num_mu=3, **options)
+    assert max(abs(e1 - e2) for e1 in ls._collision_u.energies_eV for e2 in ls._collision_u.energies_eV) \
+        < cutoff_frequency_eV(NE, TE, B)                    # fine-structure gaps below the cutoff
+    kw = dict(Ne_m3=NE, Te_eV=TE, energies_eV=GRID, num_f=5, num_mu=3, **options)
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
         ref = calculate_static_profile(3, 2, 1, B, radiator=hyd, **kw)
@@ -51,7 +51,7 @@ def test_hydrogen_from_ls_terms_reproduces_hydrogenic_electron_broadening(option
 
 
 def test_impact_factor_gap_suppression():
-    wc = cutoff_frequency_ev(NE, TE, 0.0)
+    wc = cutoff_frequency_eV(NE, TE, 0.0)
     W = impact_factors([0.0, 0.1 * wc, 30 * wc, 300 * wc], NE, TE, 0.0, 4, 1)
     W0 = line_center_factor(NE, TE, 0.0, 4, 1)
     assert W[0, 0] == pytest.approx(W0) and W[0, 1] == pytest.approx(W0)     # below the cutoff

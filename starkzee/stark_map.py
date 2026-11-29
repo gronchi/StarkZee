@@ -76,10 +76,10 @@ class StarkMapResult:
     """Eigensystems sampled over a one-dimensional electric-field sweep."""
 
     fields_v_m: np.ndarray
-    energies_ev: np.ndarray
-    zero_field_energies_ev: np.ndarray
+    energies_eV: np.ndarray
+    zero_field_energies_eV: np.ndarray
     highlights: np.ndarray
-    reference_energy_ev: float
+    reference_energy_eV: float
     shells: tuple
     basis: tuple
     angle_deg: float
@@ -97,29 +97,29 @@ class StarkMapResult:
         return np.argmax(self.highlights, axis=1)
 
     @property
-    def dominant_target_energy_ev(self):
+    def dominant_target_energy_eV(self):
         """Energy carrying the largest target-state weight at each field."""
         indices = self.dominant_target_indices
-        return self.energies_ev[np.arange(len(indices)), indices]
+        return self.energies_eV[np.arange(len(indices)), indices]
 
     def shifted_energies(self, unit="GHz", reference="target_zero_field"):
         """Return map energies in the requested unit and reference convention."""
         if reference == "target_zero_field":
             if self.target_state is None:
                 raise ValueError("target_zero_field requires a target_state")
-            reference_ev = self.reference_energy_ev
+            reference_eV = self.reference_energy_eV
         elif reference == "ionization":
-            reference_ev = 0.0
+            reference_eV = 0.0
         elif reference == "lowest_zero_field":
-            reference_ev = float(np.min(self.zero_field_energies_ev))
+            reference_eV = float(np.min(self.zero_field_energies_eV))
         elif isinstance(reference, (int, float, np.integer, np.floating)):
-            reference_ev = float(reference)
+            reference_eV = float(reference)
         else:
             raise ValueError(
                 "reference must be 'target_zero_field', 'ionization', "
                 "'lowest_zero_field', or an energy in eV")
 
-        shifted = self.energies_ev - reference_ev
+        shifted = self.energies_eV - reference_eV
         normalized_unit = str(unit).lower().replace(" ", "")
         if normalized_unit == "ev":
             return shifted
@@ -282,35 +282,35 @@ class StarkMap:
 
         # A common scalar shift improves resolution of small Stark splittings
         # without changing any eigenvector or relative energy.
-        center_ev = float(np.trace(h0).real / len(h0))
-        centered_h0 = h0 - center_ev * np.eye(len(h0))
+        center_eV = float(np.trace(h0).real / len(h0))
+        centered_h0 = h0 - center_eV * np.eye(len(h0))
         energies = np.empty((len(fields), len(h0)), dtype=float)
         highlights = np.zeros_like(energies)
         zero_values, zero_vectors = np.linalg.eigh(centered_h0)
-        zero_field_energies = zero_values + center_ev
+        zero_field_energies = zero_values + center_eV
         for row, field in enumerate(fields):
             if field == 0.0:
                 values, vectors = zero_values, zero_vectors
             else:
                 values, vectors = np.linalg.eigh(
                     centered_h0 + field * field_template)
-            energies[row] = values + center_ev
+            energies[row] = values + center_eV
             if target is not None:
                 highlights[row] = np.abs(vectors.conj().T @ target)**2
 
         if target is None:
-            reference_energy_ev = float(np.min(zero_field_energies))
+            reference_energy_eV = float(np.min(zero_field_energies))
         else:
             zero_weights = np.abs(zero_vectors.conj().T @ target)**2
-            reference_energy_ev = float(
-                zero_values[int(np.argmax(zero_weights))] + center_ev)
+            reference_energy_eV = float(
+                zero_values[int(np.argmax(zero_weights))] + center_eV)
 
         return StarkMapResult(
             fields_v_m=fields.copy(),
-            energies_ev=energies,
-            zero_field_energies_ev=zero_field_energies,
+            energies_eV=energies,
+            zero_field_energies_eV=zero_field_energies,
             highlights=highlights,
-            reference_energy_ev=reference_energy_ev,
+            reference_energy_eV=reference_energy_eV,
             shells=self.shells,
             basis=basis,
             angle_deg=angle_deg,

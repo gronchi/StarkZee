@@ -23,7 +23,7 @@ import numpy as np
 import matplotlib.pyplot as plt
 
 from starkzee.line_profile import LineProfile
-from starkzee.convolutions import calculate_doppler_width_ev
+from starkzee.convolutions import calculate_doppler_width_eV
 import starkzee.models as models
 
 # ZEST lives in a separate repo; try an installed copy first, then a sibling checkout.
@@ -40,10 +40,10 @@ except ImportError:
             "repository installed, or checked out at ../zest relative to StarkZee."
         )
 
-def zest_wrapper(wl_cmp_nm, n_u, n_l, B, Ne_m3, Te_ev, Ti_ev, view_angle_deg, species):
+def zest_wrapper(wl_cmp_nm, n_u, n_l, B, Ne_m3, Te_eV, Ti_eV, theta_deg, species):
     prof = zest.ZESTProfile(n_init=n_u, n_final=n_l, Z_c=1)
-    Te_K = Te_ev * 11604.525
-    Ti_K = Ti_ev * 11604.525
+    Te_K = Te_eV * 11604.525
+    Ti_K = Ti_eV * 11604.525
     center_nm = np.mean(wl_cmp_nm)
     d_lambda_m = (wl_cmp_nm - center_nm) * 1e-9
     lambda0_m = center_nm * 1e-9
@@ -55,7 +55,7 @@ def zest_wrapper(wl_cmp_nm, n_u, n_l, B, Ne_m3, Te_ev, Ti_ev, view_angle_deg, sp
         N_F=100, N_mu=6, include_dynamics=False,
         omit_doppler=False, microfield_model='hooper',
     )
-    theta_rad = np.radians(view_angle_deg)
+    theta_rad = np.radians(theta_deg)
     sin2 = np.sin(theta_rad)**2
     cos2 = np.cos(theta_rad)**2
     I_tot = I0 * sin2 + (Ip + Im) * (1.0 + cos2) / 2.0
@@ -67,17 +67,17 @@ def run():
     n_u, n_l       = 3, 2      # transition  (Hα)
     species        = 'H'       # emitting species: 'H', 'D', or 'T'
     Ne_m3          = 1e20      # electron density          [m⁻³]
-    Te_ev          = .5       # electron temperature      [eV]  → Stark width
-    Ti_ev          = .5       # ion temperature           [eV]  → Doppler width
+    Te_eV          = .5       # electron temperature      [eV]  → Stark width
+    Ti_eV          = .5       # ion temperature           [eV]  → Doppler width
     B              = 3.0       # magnetic field            [T]
-    view_angle_deg = 90.0      # observation angle to B    [deg]
+    theta_deg = 90.0      # observation angle to B    [deg]
     # ──────────────────────────────────────────────────────────────────────────
 
     # Line center and adaptive grid width
-    lp = LineProfile(n_u=n_u, n_l=n_l, B=B, Ne_m3=Ne_m3, Te_ev=Te_ev, Ti_ev=Ti_ev,
-                     species=species, view_angle_deg=view_angle_deg)
+    lp = LineProfile(n_u=n_u, n_l=n_l, B=B, Ne_m3=Ne_m3, Te_eV=Te_eV, Ti_eV=Ti_eV,
+                     species=species, theta_deg=theta_deg)
 
-    delta_E_D        = calculate_doppler_width_ev(lp.E0, Ti_ev, A_emitter=1)
+    delta_E_D        = calculate_doppler_width_eV(lp.E0, Ti_eV, A_emitter=1)
     delta_lambda_D_nm = lp.E0_wavelength_nm * delta_E_D / lp.E0
     half_width_nm    = max(2.0, 4.0 * delta_lambda_D_nm)
 
@@ -95,8 +95,8 @@ def run():
     # no quadratic Zeeman, ZEST κ_m/ω_p GBK electron width used as an operator
     # diagonal (per-Stark-Zeeman-state ⟨r²⟩ scaling, c_k = 0), and the impact
     # approximation (frequency-independent width).  Same grid as the default run.
-    lp_zest = LineProfile(n_u=n_u, n_l=n_l, B=B, Ne_m3=Ne_m3, Te_ev=Te_ev, Ti_ev=Ti_ev,
-                          species=species, view_angle_deg=view_angle_deg)
+    lp_zest = LineProfile(n_u=n_u, n_l=n_l, B=B, Ne_m3=Ne_m3, Te_eV=Te_eV, Ti_eV=Ti_eV,
+                          species=species, theta_deg=theta_deg)
     t0 = time.time()
     lp_zest.compute_profile(wl_sz_nm, grid_type='wavelength_nm', num_f=20, num_mu=6,
                             fine_structure=False, quadratic_zeeman=False,
@@ -121,8 +121,8 @@ def run():
     fig, (ax1, ax2) = plt.subplots(1, 2, figsize=[12, 5])
     fig.suptitle(
         f'$n_e = {Ne_m3:.2g}$ m$^{{-3}}$,  '
-        f'$T_i = {Ti_ev:.3g}$ eV,  $T_e = {Te_ev:.3g}$ eV\n'
-        f'$B = {B:.3g}$ T,  $\\theta = {view_angle_deg:.3g}$°'
+        f'$T_i = {Ti_eV:.3g}$ eV,  $T_e = {Te_eV:.3g}$ eV\n'
+        f'$B = {B:.3g}$ T,  $\\theta = {theta_deg:.3g}$°'
     )
 
     # ── comparison models ─────────────────────────────────────────────
@@ -134,8 +134,8 @@ def run():
         try:
             t0 = time.time()
             profile = func(
-                wl_cmp_nm, n_u, n_l, B, Ne_m3, Te_ev, Ti_ev,
-                view_angle_deg=view_angle_deg, species=species,
+                wl_cmp_nm, n_u, n_l, B, Ne_m3, Te_eV, Ti_eV,
+                theta_deg=theta_deg, species=species,
             )
             print(f'{name}: {time.time() - t0:.3g} sec')
             if name == 'zest':

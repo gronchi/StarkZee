@@ -64,7 +64,7 @@ def build_multielectron_hamiltonian(levels, B):
     H     = np.zeros((dim, dim), dtype=complex)
 
     for i, state in enumerate(basis):
-        H[i, i] += levels[state.level_idx].energy_ev
+        H[i, i] += levels[state.level_idx].energy_eV
 
     g_J = 1.0   # placeholder; replace with Landé g-factor from atomic data
     for i, state in enumerate(basis):

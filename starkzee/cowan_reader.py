@@ -38,7 +38,7 @@ not cf; those elements are read unsigned (with a warning). A cf printed as
 
 **Levels** are collected from the rows (energy, J, configuration number and
 the LS designation of the leading eigenvector component) and numbered by energy
-from 0; energy_ev is relative to the lowest level read. Parities come from the
+from 0; energy_eV is relative to the lowest level read. Parities come from the
 configuration names (sum of l times occupation of tokens like ``4d1``); if
 those are missing the two groups get +1 / -1 (only relative parity matters).
 Level decay rates are the sums of the listed E1 rates, so they miss the decay
@@ -366,7 +366,7 @@ def read_rcg(paths, energy_unit_cm=None, g_factors=None, energy_tolerance=None):
     for k, i in index.items():
         v = raw[k]
         n, l = _valence(v["name"])
-        levels[i] = JLevel(index=i, energy_ev=(v["E_cm"] - e_min) * EV_PER_CM, two_j=v["two_j"],
+        levels[i] = JLevel(index=i, energy_eV=(v["E_cm"] - e_min) * EV_PER_CM, two_j=v["two_j"],
                            parity=parity[v["group"]], configuration=v["name"], label=v["label"],
                            n_valence=n, l_valence=l)
 
@@ -377,14 +377,14 @@ def read_rcg(paths, energy_unit_cm=None, g_factors=None, energy_tolerance=None):
     for k1, k2, S, rel, s, sig in pending_e1:
         a, b = index[k1], index[k2]                        # <a||d||b>, a in the first parity group
         amp = np.sqrt(S) * (s if s is not None else 1.0)
-        lo, up = (a, b) if levels[a].energy_ev <= levels[b].energy_ev else (b, a)
+        lo, up = (a, b) if levels[a].energy_eV <= levels[b].energy_eV else (b, a)
         red = amp if lo == a else flip(b, a) * amp         # <lo||d||up> = (-1)^(J_b - J_a) <b..> reversed
         gf = RCG_GF_CONSTANT * S * sig
         rate = RCG_GA_CONSTANT * gf * sig ** 2 / (levels[up].two_j + 1)
         worst = max(worst, rel)
         unsigned += s is None
         e1[(lo, up)] = E1Element(lower=lo, upper=up, reduced=float(red), signed=s is not None, gf=gf,
-                                 rate_s=rate, energy_ev=levels[up].energy_ev - levels[lo].energy_ev)
+                                 rate_s=rate, energy_eV=levels[up].energy_eV - levels[lo].energy_eV)
     if unsigned:
         warnings.warn(f"{unsigned} RCG E1 elements without sign (branching-ratio column or cf = 0)",
                       UserWarning, stacklevel=2)
@@ -464,5 +464,5 @@ def _with_g(data, raw, index, g_factors, paths, tol):
 def select_levels(data, *configurations):
     """Indices of the levels whose configuration name is one of ``configurations`` (sorted by energy)."""
     want = {" ".join(c.split()) for c in configurations}
-    return [i for i, lv in sorted(data.levels.items(), key=lambda t: t[1].energy_ev)
+    return [i for i, lv in sorted(data.levels.items(), key=lambda t: t[1].energy_eV)
             if " ".join(lv.configuration.split()) in want]

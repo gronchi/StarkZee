@@ -34,12 +34,12 @@ def test_fft_rejects_nonuniform():
 @pytest.mark.parametrize('solver', ['static', 'ffm'])
 def test_solver_coordinate_reversal(solver):
     grid = 1239.841984 / np.linspace(650, 660, 121)
-    kw = dict(n_u=3, n_l=2, Z=1, B=1, Ne_m3=1e22, Te_ev=5,
-              Ti_ev=5, num_f=4, num_mu=2, microfield_model='holtsmark')
+    kw = dict(n_u=3, n_l=2, Z=1, B=1, Ne_m3=1e22, Te_eV=5,
+              Ti_eV=5, num_f=4, num_mu=2, microfield_model='holtsmark')
     fn = calculate_static_profile if solver == 'static' else calculate_ffm_profile
     if solver == 'ffm': kw['A_ion'] = 1
-    p = fn(energies_ev=grid, **kw)
-    q = fn(energies_ev=grid[::-1], **kw)
+    p = fn(energies_eV=grid, **kw)
+    q = fn(energies_eV=grid[::-1], **kw)
     np.testing.assert_allclose(p, np.array(q)[:, ::-1], rtol=1e-12, atol=1e-12)
 
 
@@ -128,8 +128,8 @@ def test_custom_and_charge_forwarding(solver, tmp_path, monkeypatch):
         seen.update(kwargs)
         return original(*args, **kwargs)
     monkeypatch.setattr(module, 'microfield_quadrature', capture)
-    kw = dict(n_u=3, n_l=2, Z=2, B=1, Ne_m3=1e22, Te_ev=5, Ti_ev=5,
-              energies_ev=np.linspace(7.5, 7.6, 51), num_f=4, num_mu=2,
+    kw = dict(n_u=3, n_l=2, Z=2, B=1, Ne_m3=1e22, Te_eV=5, Ti_eV=5,
+              energies_eV=np.linspace(7.5, 7.6, 51), num_f=4, num_mu=2,
               microfield_model='custom', custom_table_path=str(table), Z_bar=2,
               use_empirical_data=False)
     if solver == 'static': fn = module.calculate_static_profile
@@ -141,8 +141,8 @@ def test_custom_and_charge_forwarding(solver, tmp_path, monkeypatch):
 
 
 def test_constant_width_operator_not_discarded():
-    kw = dict(n_u=3, n_l=2, Z=1, B=1, Ne_m3=1e22, Te_ev=5, Ti_ev=5,
-              energies_ev=np.linspace(1.88, 1.90, 201), num_f=4, num_mu=2,
+    kw = dict(n_u=3, n_l=2, Z=1, B=1, Ne_m3=1e22, Te_eV=5, Ti_eV=5,
+              energies_eV=np.linspace(1.88, 1.90, 201), num_f=4, num_mu=2,
               microfield_model='holtsmark', frequency_dependent_width=False)
     a = np.array(calculate_static_profile(**kw, electron_operator=True))
     b = np.array(calculate_static_profile(**kw, electron_operator=False))
@@ -150,27 +150,27 @@ def test_constant_width_operator_not_discarded():
 
 
 def test_empirical_reference_lifecycle():
-    lp = LineProfile(3, 2, B=1, Ne_m3=1e22, Te_ev=5, species='D')
+    lp = LineProfile(3, 2, B=1, Ne_m3=1e22, Te_eV=5, species='D')
     grid = np.linspace(1.88, 1.90, 100)
     kw = dict(num_f=3, num_mu=2, microfield_model='holtsmark')
     lp.compute_profile(grid, use_empirical_data=True, **kw)
     ref = line_reference_energy(3, 2, 1, 2, True, 'D')
-    assert lp.reference_energy_ev == ref
-    np.testing.assert_allclose(lp.detuning_ev, grid-ref)
+    assert lp.reference_energy_eV == ref
+    np.testing.assert_allclose(lp.detuning_eV, grid-ref)
     before = lp.profile.copy()
     with pytest.raises(ValueError):
         lp.compute_profile(grid, use_empirical_data=True, atom='invalid', **kw)
     np.testing.assert_array_equal(lp.profile, before)
-    assert lp.reference_energy_ev == ref
+    assert lp.reference_energy_eV == ref
     lp.compute_discrete(use_empirical_data=True)
-    np.testing.assert_allclose(lp.discrete.detuning_ev, lp.discrete.energy_ev-ref)
+    np.testing.assert_allclose(lp.discrete.detuning_eV, lp.discrete.energy_eV-ref)
     lp.compute_profile(grid, use_empirical_data=False, **kw)
     assert lp.E0_empirical is None
-    assert lp.reference_energy_ev == lp.E0
+    assert lp.reference_energy_eV == lp.E0
 
 
 def test_density_jacobian():
-    lp = LineProfile(3, 2, B=1, Ne_m3=1e22, Te_ev=5)
+    lp = LineProfile(3, 2, B=1, Ne_m3=1e22, Te_eV=5)
     grid = np.linspace(1.8, 2, 501)
     lp.compute_profile(grid, num_f=3, num_mu=2, microfield_model='holtsmark')
     energy_area = np.trapezoid(lp.profile, grid)

@@ -9,20 +9,20 @@ from scipy.constants import hbar as _HBAR, e as _E_CHARGE
 
 # Parameters from example_halpha.py
 Z, n_u, n_l = 1, 5, 2
-Te_ev = 0.5
+Te_eV = 0.5
 E0 = 1.8892   # H-alpha ~eV
 
 B_VALS  = [0.0, 3.0, 10.0]
 NE_ROWS = [(1e17, "1e17"), (1e22, "1e22")]
-det_range_ev = 2e-3   # ±1 meV
+det_range_eV = 2e-3   # ±1 meV
 
 # Natural linewidth
 gamma_upper = sum(einstein_a(n_u, k, Z) for k in range(1, n_u))
 gamma_lower = sum(einstein_a(n_l, k, Z) for k in range(1, n_l))
-w_natural_ev = _HBAR * (gamma_upper + gamma_lower) / 2.0 / _E_CHARGE
-print(f"Natural linewidth: {w_natural_ev*1e6:.3f} µeV")
+w_natural_eV = _HBAR * (gamma_upper + gamma_lower) / 2.0 / _E_CHARGE
+print(f"Natural linewidth: {w_natural_eV*1e6:.3f} µeV")
 
-detuning = np.linspace(-det_range_ev, det_range_ev, 1000)
+detuning = np.linspace(-det_range_eV, det_range_eV, 1000)
 
 fig, axes = plt.subplots(len(NE_ROWS), len(B_VALS), figsize=(11, 6), sharey='row')
 fig.suptitle("Distribution of electron-impact width w(Δ) over ±1 meV grid  [H-alpha, Te=0.5 eV]")
@@ -31,7 +31,7 @@ for row, (Ne, Ne_label) in enumerate(NE_ROWS):
     for col, B in enumerate(B_VALS):
         ax = axes[row, col]
 
-        w = electron_impact_width(detuning, Ne, Te_ev, B, Z, n=n_u) + w_natural_ev
+        w = electron_impact_width(detuning, Ne, Te_eV, B, Z, n=n_u) + w_natural_eV
         w_uev = w * 1e6  # convert to meV
 
         w_min, w_max = w_uev.min(), w_uev.max()

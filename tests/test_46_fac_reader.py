@@ -37,7 +37,7 @@ def files(tmp_path):
 def test_levels(files):
     _, lev = files
     head, levels = read_fac_levels(lev)
-    assert head["Z"] == 2.0 and head["E0_ev"] == -79.0 and head["E0_index"] == 0
+    assert head["Z"] == 2.0 and head["E0_eV"] == -79.0 and head["E0_index"] == 0
     assert [lv.two_j for lv in levels] == [0, 2, 2]
     assert [lv.parity for lv in levels] == [1, -1, 1]
     assert (levels[1].n_valence, levels[1].l_valence, levels[1].nele) == (2, 1, 2)
@@ -57,7 +57,7 @@ def test_signed_e1_elements_and_orientation(files):
     assert data.element(2, 1) == pytest.approx(data.element(1, 2))
     # magnitude consistent with gf: S = 3 gf / (2 dE[Ha])
     t = data.e1[1]
-    assert abs(t.reduced) == pytest.approx(reduced_from_gf(t.gf, t.energy_ev), rel=1e-6)
+    assert abs(t.reduced) == pytest.approx(reduced_from_gf(t.gf, t.energy_eV), rel=1e-6)
 
 
 def test_inconsistent_m_column_is_rejected(files):
@@ -85,7 +85,7 @@ def test_uta_columns(files):
     tr = tmp / "uta.tr"
     tr.write_text(_tr(-1, [_tr_row(1, 2, 0, 0, 20.0, M01, uta=True)]))
     _, blocks = read_fac_transitions(tr)
-    assert blocks[0]["uta"] and blocks[0]["sdev_ev"][0] == pytest.approx(0.01)
+    assert blocks[0]["uta"] and blocks[0]["sdev_eV"][0] == pytest.approx(0.01)
     assert read_fac(lev, tr).element(0, 1) == pytest.approx(M01 / np.sqrt(2), rel=1e-6)
 
 

@@ -26,9 +26,9 @@ from starkzee.utils import HARTREE_EV
 
 @dataclass(frozen=True)
 class JLevel:
-    """One level. energy_ev is relative to the dataset's reference (usually the ground level)."""
+    """One level. energy_eV is relative to the dataset's reference (usually the ground level)."""
     index: int
-    energy_ev: float
+    energy_eV: float
     two_j: int
     parity: int                         # +1 even, -1 odd
     configuration: str = ""
@@ -64,7 +64,7 @@ class E1Element:
     signed: bool
     gf: Optional[float] = None
     rate_s: Optional[float] = None       # spontaneous rate upper -> lower [s^-1]
-    energy_ev: Optional[float] = None
+    energy_eV: Optional[float] = None
 
 
 @dataclass
@@ -74,7 +74,7 @@ class LevelData:
     magnetic: list = field(default_factory=list)   # MagneticElement, off-diagonal only
     source: str = ""
     Z: Optional[float] = None
-    reference_energy_ev: Optional[float] = None   # absolute energy of the zero of energy_ev, if known
+    reference_energy_eV: Optional[float] = None   # absolute energy of the zero of energy_eV, if known
     notes: list = field(default_factory=list)
 
     def element(self, a, b):
@@ -122,14 +122,14 @@ class LevelData:
                 raise ValueError(f"E1 {t.lower}-{t.upper}: same parity")
             if abs(lo.two_j - up.two_j) > 2 or (lo.two_j == 0 and up.two_j == 0):
                 raise ValueError(f"E1 {t.lower}-{t.upper}: J selection rule violated")
-            if t.energy_ev is not None:
-                de = up.energy_ev - lo.energy_ev
-                if not np.isclose(t.energy_ev, de, rtol=energy_rtol, atol=1e-9):
-                    raise ValueError(f"E1 {t.lower}-{t.upper}: transition energy {t.energy_ev} "
+            if t.energy_eV is not None:
+                de = up.energy_eV - lo.energy_eV
+                if not np.isclose(t.energy_eV, de, rtol=energy_rtol, atol=1e-9):
+                    raise ValueError(f"E1 {t.lower}-{t.upper}: transition energy {t.energy_eV} "
                                      f"differs from the level difference {de}")
         return self
 
 
-def reduced_from_gf(gf, energy_ev):
+def reduced_from_gf(gf, energy_eV):
     """``|<J||d||J'>|`` [e a0] from gf and the transition energy [eV]: S = 3 gf / (2 dE[Ha])."""
-    return float(np.sqrt(1.5 * gf / (energy_ev / HARTREE_EV)))
+    return float(np.sqrt(1.5 * gf / (energy_eV / HARTREE_EV)))

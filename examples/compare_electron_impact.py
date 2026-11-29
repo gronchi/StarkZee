@@ -51,7 +51,7 @@ def run_comparison():
     B = 0.0    # Magnetic field (T)
 
     # Convert temperature to eV
-    Te_ev = te_k * const.k / const.e
+    Te_eV = te_k * const.k / const.e
 
     # ── 2. Cutoffs & Parameters for Both Packages ──
     lambda_D = zest.get_classical_debye_length(ne, te_k)
@@ -61,12 +61,12 @@ def run_comparison():
     kappa_m_phys = zest.electron.get_cutoff_kappa_m(Z, n, te_k)
     
     # StarkZee physical cutoffs
-    omega_e = sz_broad.calculate_configuration_frequency(ne, Te_ev)
+    omega_e = sz_broad.calculate_configuration_frequency(ne, Te_eV)
     omega_c_sz_rad = max(omega_p, sz_broad.calculate_larmor_frequency(B), omega_e)
     
     # Conversions to eV
-    omega_p_ev = omega_p * const.hbar / const.e
-    omega_c_sz_ev = omega_c_sz_rad * const.hbar / const.e
+    omega_p_eV = omega_p * const.hbar / const.e
+    omega_c_sz_eV = omega_c_sz_rad * const.hbar / const.e
 
     # ── 3. Evaluate G-Functions for ZEST Figure 1 (Dimensionless) ──
     # Reduced detuning x-axis grid: dw / omega_p from 0.0 to 15.0
@@ -82,10 +82,10 @@ def run_comparison():
     g_dufty_fig1 = zest.electron.g_dufty(dw_grid, ne, te_k, lambda_D, kappa_m_fig1)
 
     # Map StarkZee to ZEST Figure 1 settings to verify mathematical overlay
-    # Te_ev_mapped aligns StarkZee's y parameter to Zest's arg under kappa_m_lambda_D = 30.0
-    Te_ev_mapped = (kappa_m_lambda_D_fig1 * omega_p_ev)**2 * (n**2 / (2*Z))**2 / RYDBERG_EV
-    delta_omega_ev = dw_grid * const.hbar / const.e
-    g_sz_gbk_mapped = sz_broad.gbk_model(delta_omega_ev, omega_p_ev, Te_ev_mapped, Z, n=n)
+    # Te_eV_mapped aligns StarkZee's y parameter to Zest's arg under kappa_m_lambda_D = 30.0
+    Te_eV_mapped = (kappa_m_lambda_D_fig1 * omega_p_eV)**2 * (n**2 / (2*Z))**2 / RYDBERG_EV
+    delta_omega_eV = dw_grid * const.hbar / const.e
+    g_sz_gbk_mapped = sz_broad.gbk_model(delta_omega_eV, omega_p_eV, Te_eV_mapped, Z, n=n)
 
     # ── 4. Evaluate Physical G-Functions (No forced ratios) ──
     g_lee_phys = zest.electron.g_lee(dw_grid, ne, te_k, lambda_D, kappa_m_phys)
@@ -93,8 +93,8 @@ def run_comparison():
     g_dufty_phys = zest.electron.g_dufty(dw_grid, ne, te_k, lambda_D, kappa_m_phys)
     
     # StarkZee physical G-functions:
-    g_sz_gbk_wp_only_phys = sz_broad.gbk_model(delta_omega_ev, omega_p_ev, Te_ev, Z, n=n)
-    g_sz_gbk_full_phys = sz_broad.gbk_model(delta_omega_ev, omega_c_sz_ev, Te_ev, Z, n=n)
+    g_sz_gbk_wp_only_phys = sz_broad.gbk_model(delta_omega_eV, omega_p_eV, Te_eV, Z, n=n)
+    g_sz_gbk_full_phys = sz_broad.gbk_model(delta_omega_eV, omega_c_sz_eV, Te_eV, Z, n=n)
 
     # ── 5. Evaluate Physical HWHM Widths ──
     r2_avg = sum(
@@ -103,12 +103,12 @@ def run_comparison():
     ) / n**2
     
     # ZEST HWHM Widths (rad/s -> converted to eV)
-    w_zest_gbk_ev = zest.electron.get_electron_width(ne, te_k, Z, n, dw_grid, model='gbk', r_sq=r2_avg) * const.hbar / const.e
-    w_zest_lee_ev = zest.electron.get_electron_width(ne, te_k, Z, n, dw_grid, model='lee', r_sq=r2_avg) * const.hbar / const.e
-    w_zest_dufty_ev = zest.electron.get_electron_width(ne, te_k, Z, n, dw_grid, model='dufty', r_sq=r2_avg) * const.hbar / const.e
+    w_zest_gbk_eV = zest.electron.get_electron_width(ne, te_k, Z, n, dw_grid, model='gbk', r_sq=r2_avg) * const.hbar / const.e
+    w_zest_lee_eV = zest.electron.get_electron_width(ne, te_k, Z, n, dw_grid, model='lee', r_sq=r2_avg) * const.hbar / const.e
+    w_zest_dufty_eV = zest.electron.get_electron_width(ne, te_k, Z, n, dw_grid, model='dufty', r_sq=r2_avg) * const.hbar / const.e
     
     # StarkZee HWHM Width (eV, includes strong collision constant Cn=1.5 and max cutoff)
-    w_sz_gbk_ev = sz_broad.electron_impact_width(delta_omega_ev, ne, Te_ev, B, Z, n=n)
+    w_sz_gbk_eV = sz_broad.electron_impact_width(delta_omega_eV, ne, Te_eV, B, Z, n=n)
 
     # StarkZee intermediate HWHM Widths to show the individual effects of Cn and omega_e
     if n <= 2:
@@ -121,14 +121,14 @@ def run_comparison():
         Cn = 0.5
     else:
         Cn = 0.40
-    prefactor = sz_broad.calculate_electron_impact_prefactor(ne, Te_ev)
-    w_sz_wp_only_no_Cn_ev = prefactor * r2_avg * g_sz_gbk_wp_only_phys
-    w_sz_wp_only_with_Cn_ev = prefactor * r2_avg * (Cn + g_sz_gbk_wp_only_phys)
+    prefactor = sz_broad.calculate_electron_impact_prefactor(ne, Te_eV)
+    w_sz_wp_only_no_Cn_eV = prefactor * r2_avg * g_sz_gbk_wp_only_phys
+    w_sz_wp_only_with_Cn_eV = prefactor * r2_avg * (Cn + g_sz_gbk_wp_only_phys)
 
     # ── 6. Print Summary ──
     print(f"\n--- Parameter Summary ---")
     print(f"Density Ne:                 {ne:.2e} m^-3")
-    print(f"Temperature Te:             {te_k:.2e} K ({Te_ev:.3f} eV)")
+    print(f"Temperature Te:             {te_k:.2e} K ({Te_eV:.3f} eV)")
     print(f"Upper level n:              {n}")
     print(f"Debye length lambda_D:      {lambda_D:.6e} m")
     print(f"Plasma frequency omega_p:   {omega_p:.6e} rad/s")
@@ -142,8 +142,8 @@ def run_comparison():
     print(f"  StarkZee G_GBK (mapped):  {g_sz_gbk_mapped[0]:.4f}  (Difference: {abs(g_gbk_fig1[0]-g_sz_gbk_mapped[0]):.2e})")
     print(f"  ZEST G_GBK (physical):    {g_gbk_phys[0]:.4f}")
     print(f"  StarkZee G_GBK (physical): {g_sz_gbk_full_phys[0]:.4f}")
-    print(f"  ZEST HWHM Width (GBK):    {w_zest_gbk_ev[0]*1e3:.4f} meV")
-    print(f"  StarkZee HWHM Width:      {w_sz_gbk_ev[0]*1e3:.4f} meV")
+    print(f"  ZEST HWHM Width (GBK):    {w_zest_gbk_eV[0]*1e3:.4f} meV")
+    print(f"  StarkZee HWHM Width:      {w_sz_gbk_eV[0]*1e3:.4f} meV")
     print(f"-------------------------\n")
 
     # ── 7. Create 2x2 Plots ───────────────────────────────────────────────────
@@ -178,12 +178,12 @@ def run_comparison():
     axes[0, 1].grid(True, linestyle='--', alpha=0.5)
 
     # Plot (1,0): HWHM Width vs. Detuning
-    axes[1, 0].plot(delta_omega_ev, w_zest_dufty_ev * 1e3, label='ZEST Dufty RPA HWHM', color='#1f77b4', lw=2.5)
-    axes[1, 0].plot(delta_omega_ev, w_zest_lee_ev * 1e3, label='ZEST Lee HWHM', color='#ff7f0e', lw=2.0, ls='--')
-    axes[1, 0].plot(delta_omega_ev, w_zest_gbk_ev * 1e3, label='ZEST GBK HWHM', color='#2ca02c', lw=2.0, ls=':')
-    axes[1, 0].plot(delta_omega_ev, w_sz_wp_only_no_Cn_ev * 1e3, label='StarkZee (wp cutoff, no Cn)', color='#d62728', lw=1.8, ls='-.')
-    axes[1, 0].plot(delta_omega_ev, w_sz_wp_only_with_Cn_ev * 1e3, label='StarkZee (wp cutoff, with Cn)', color='#e377c2', lw=1.8, ls='--')
-    axes[1, 0].plot(delta_omega_ev, w_sz_gbk_ev * 1e3, label='StarkZee (full cutoff, with Cn)', color='#9467bd', lw=2.5)
+    axes[1, 0].plot(delta_omega_eV, w_zest_dufty_eV * 1e3, label='ZEST Dufty RPA HWHM', color='#1f77b4', lw=2.5)
+    axes[1, 0].plot(delta_omega_eV, w_zest_lee_eV * 1e3, label='ZEST Lee HWHM', color='#ff7f0e', lw=2.0, ls='--')
+    axes[1, 0].plot(delta_omega_eV, w_zest_gbk_eV * 1e3, label='ZEST GBK HWHM', color='#2ca02c', lw=2.0, ls=':')
+    axes[1, 0].plot(delta_omega_eV, w_sz_wp_only_no_Cn_eV * 1e3, label='StarkZee (wp cutoff, no Cn)', color='#d62728', lw=1.8, ls='-.')
+    axes[1, 0].plot(delta_omega_eV, w_sz_wp_only_with_Cn_eV * 1e3, label='StarkZee (wp cutoff, with Cn)', color='#e377c2', lw=1.8, ls='--')
+    axes[1, 0].plot(delta_omega_eV, w_sz_gbk_eV * 1e3, label='StarkZee (full cutoff, with Cn)', color='#9467bd', lw=2.5)
 
     axes[1, 0].set_title("Physical Electron Broadening Width HWHM", fontsize=11, fontweight='bold')
     axes[1, 0].set_xlabel(r"Detuning $\Delta E$ (eV)", fontsize=10)
@@ -215,7 +215,7 @@ def run_comparison():
 
     fig.suptitle(
         f"Electron-Impact Broadening: StarkZee vs. ZEST\n"
-        f"$N_e = {ne:.1e}$ m$^{{-3}}$, $T_e = {Te_ev:.2f}$ eV, $Z={Z}$, $n={n}$",
+        f"$N_e = {ne:.1e}$ m$^{{-3}}$, $T_e = {Te_eV:.2f}$ eV, $Z={Z}$, $n={n}$",
         fontsize=14, fontweight='bold', y=0.98
     )
     

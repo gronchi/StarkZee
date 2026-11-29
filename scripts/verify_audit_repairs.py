@@ -41,13 +41,13 @@ def main():
     assert np.count_nonzero(total_2 == 0.0) == 2
     results['natural_2s_rate_s-1'] = float(total_2[0])
     results['natural_2p_rate_s-1'] = float(total_2[2])
-    common = dict(n_u=3, n_l=2, Z=1, B=1, Ne_m3=1e22, Te_ev=5,
-                  Ti_ev=5, num_f=4, num_mu=2, microfield_model='holtsmark')
+    common = dict(n_u=3, n_l=2, Z=1, B=1, Ne_m3=1e22, Te_eV=5,
+                  Ti_eV=5, num_f=4, num_mu=2, microfield_model='holtsmark')
     grid = 1239.841984/np.linspace(650, 660, 121)
     for name, fn, extra in [('static', calculate_static_profile, {}),
                             ('ffm', calculate_ffm_profile, {'A_ion': 1})]:
-        a = np.asarray(fn(energies_ev=grid, **common, **extra))
-        b = np.asarray(fn(energies_ev=grid[::-1], **common, **extra))[:, ::-1]
+        a = np.asarray(fn(energies_eV=grid, **common, **extra))
+        b = np.asarray(fn(energies_eV=grid[::-1], **common, **extra))[:, ::-1]
         results[name+'_reversal_max_error'] = float(np.max(abs(a-b)))
         np.testing.assert_allclose(a, b, rtol=1e-12, atol=1e-12)
     assert r._set_bounds(1e16, 31.6, 5) == (10, 5, 6)

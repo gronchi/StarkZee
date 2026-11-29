@@ -33,16 +33,16 @@ Result conventions
      - Meaning
    * - ``fields_v_m``
      - Input field magnitudes, shape ``(N_fields,)``.
-   * - ``energies_ev``
+   * - ``energies_eV``
      - Sorted absolute energies relative to ionization, shape
        ``(N_fields, N_states)``.
-   * - ``zero_field_energies_ev``
+   * - ``zero_field_energies_eV``
      - Sorted energies at F=0 and the configured B, shape ``(N_states,)``;
        evaluated even if zero is absent from the sweep.
    * - ``highlights``
      - Squared overlaps with the coupled target state, same shape as
-       ``energies_ev``. Zero without a target.
-   * - ``reference_energy_ev``
+       ``energies_eV``. Zero without a target.
+   * - ``reference_energy_eV``
      - Energy at F=0 of the eigenstate with the largest target overlap, or
        the lowest F=0 energy if there is no target.
    * - ``basis``, ``shells``

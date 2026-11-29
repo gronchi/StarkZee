@@ -6,8 +6,8 @@ from dataclasses import dataclass
 from functools import lru_cache
 from scipy.special import assoc_laguerre
 from scipy.integrate import quad
-from starkzee.utils import (A0, RYDBERG_EV, BOHR_MAGNETON_EV_T, G_S, reduced_mass_rydberg_ev, HBAR, M_E, E_CHARGE,
-                            FINE_STRUCTURE, energy_ev_to_wavenumber_cm, mass_number, orbital_g_factor,
+from starkzee.utils import (A0, RYDBERG_EV, BOHR_MAGNETON_EV_T, G_S, reduced_mass_rydberg_eV, HBAR, M_E, E_CHARGE,
+                            FINE_STRUCTURE, energy_eV_to_wavenumber_cm, mass_number, orbital_g_factor,
                             reduced_mass_factor, resolve_atom)
 from starkzee.angular import (
     angular_dipole_element, sin2_theta_element, spin_orbit_element, wigner_3j, wigner_6j)
@@ -61,12 +61,12 @@ def basis_index(n):
     return {(s.l, s.ml, s.ms): s.index for s in build_basis(n)}
 
 
-def _spin_orbit_xi(n, l, Z, rydberg_ev):
+def _spin_orbit_xi(n, l, Z, rydberg_eV):
     """Spin-orbit constant xi_nl [eV] (Dirac, reduced-mass Rydberg)."""
-    return (Z**4) * (FINE_STRUCTURE**2) * rydberg_ev / ((n**3) * l * (l + 1.0) * (l + 0.5))
+    return (Z**4) * (FINE_STRUCTURE**2) * rydberg_eV / ((n**3) * l * (l + 1.0) * (l + 0.5))
 
 
-def _spin_orbit_matrix(n, Z, rydberg_ev=RYDBERG_EV):
+def _spin_orbit_matrix(n, Z, rydberg_eV=RYDBERG_EV):
     """xi_nl L.S [eV] in the uncoupled basis; L.S only couples (m_l, m_s) to (m_l -+ 1, m_s +- 1)."""
     basis, index = build_basis(n), basis_index(n)
     H = np.zeros((len(basis), len(basis)), dtype=complex)
@@ -74,7 +74,7 @@ def _spin_orbit_matrix(n, Z, rydberg_ev=RYDBERG_EV):
         l = st.l
         if l == 0:
             continue
-        xi = _spin_orbit_xi(n, l, Z, rydberg_ev)
+        xi = _spin_orbit_xi(n, l, Z, rydberg_eV)
         for ml, ms in ((st.ml, st.ms), (st.ml + 1, st.ms - 1), (st.ml - 1, st.ms + 1)):
             j = index.get((l, ml, ms))
             if j is not None:
@@ -610,14 +610,14 @@ def build_hamiltonian(n, Z, B, quadratic_zeeman=True, fine_structure=True, A=Non
     # When in empirical mode the Hamiltonian is in cm⁻¹; convert accordingly.
     g_L = orbital_g_factor(Z, A)
     for i, state in enumerate(basis):
-        zeeman_ev = BOHR_MAGNETON_EV_T * B * (g_L * state.ml + G_S * state.ms)
-        H[i, i] += float(energy_ev_to_wavenumber_cm(zeeman_ev)) if use_empirical_data else zeeman_ev
+        zeeman_eV = BOHR_MAGNETON_EV_T * B * (g_L * state.ml + G_S * state.ms)
+        H[i, i] += float(energy_eV_to_wavenumber_cm(zeeman_eV)) if use_empirical_data else zeeman_eV
 
     # 4. Quadratic Zeeman Effect
     if quadratic_zeeman and B > 0:
         # e^2 B^2 / (8 mu) with <r^2> in a_mu^2: (m_e / mu)^3 times the infinite-mass value
-        quad_coeff_ev = (E_CHARGE * (B**2) * (A0**2)) / (8.0 * M_E) / mu**3
-        quad_coeff = float(energy_ev_to_wavenumber_cm(quad_coeff_ev)) if use_empirical_data else quad_coeff_ev
+        quad_coeff_eV = (E_CHARGE * (B**2) * (A0**2)) / (8.0 * M_E) / mu**3
+        quad_coeff = float(energy_eV_to_wavenumber_cm(quad_coeff_eV)) if use_empirical_data else quad_coeff_eV
         index = basis_index(n)
         r2 = {}
         for l1 in range(n):
@@ -671,7 +671,7 @@ def diagonalize_hamiltonian(n, Z, B, quadratic_zeeman=True, fine_structure=True,
         switches its entire matrix to cm⁻¹ in that mode, and this function does
         not convert back at this boundary. Callers that need a fixed unit
         regardless of mode must convert explicitly (see
-        :func:`~starkzee.utils.wavenumber_cm_to_energy_ev`).
+        :func:`~starkzee.utils.wavenumber_cm_to_energy_eV`).
     eigenvectors : ndarray, shape (2n², 2n²)
         Columns are the corresponding orthonormal eigenstates expressed in the
         ``|n, l, m_l, m_s⟩`` basis of :func:`build_basis`.
@@ -685,9 +685,9 @@ def diagonalize_hamiltonian(n, Z, B, quadratic_zeeman=True, fine_structure=True,
     # switches its whole matrix to cm⁻¹ in that mode; using an eV-scale shift on a
     # cm⁻¹-scale matrix would under-condition the eigensolve (a few eV is a
     # negligible fraction of the ~10⁴ cm⁻¹ absolute level energy).
-    En = - (Z**2) * reduced_mass_rydberg_ev(Z, A) / (n**2)
+    En = - (Z**2) * reduced_mass_rydberg_eV(Z, A) / (n**2)
     if use_empirical_data:
-        En = float(energy_ev_to_wavenumber_cm(En))
+        En = float(energy_eV_to_wavenumber_cm(En))
     for i in range(H.shape[0]):
         H[i, i] -= En
     eigenvalues, eigenvectors = np.linalg.eigh(H)
@@ -896,12 +896,12 @@ def oscillator_strength(n_u, n_l, Z, A=None):
     """
     E_hartree = 2.0 * RYDBERG_EV
     mu = reduced_mass_factor(Z, A)
-    delta_E_ev = (Z**2) * RYDBERG_EV * mu * (1.0/n_l**2 - 1.0/n_u**2)
+    delta_E_eV = (Z**2) * RYDBERG_EV * mu * (1.0/n_l**2 - 1.0/n_u**2)
     S = line_strength(n_u, n_l, Z) / mu**2
-    return (2.0/3.0) * (delta_E_ev / E_hartree) * S
+    return (2.0/3.0) * (delta_E_eV / E_hartree) * S
 
 
-def einstein_a_from_strength(energy_ev, strength_a0_squared):
+def einstein_a_from_strength(energy_eV, strength_a0_squared):
     r"""Return spontaneous E1 rates from photon energies and dipole strengths.
 
     This is the shared conversion used for both field-free shell averages and
@@ -914,7 +914,7 @@ def einstein_a_from_strength(energy_ev, strength_a0_squared):
 
     Parameters
     ----------
-    energy_ev : float or array-like
+    energy_eV : float or array-like
         Positive photon transition energy [eV].
     strength_a0_squared : float or array-like
         Squared electric-dipole matrix element [a0^2]. Inputs are broadcast
@@ -926,14 +926,14 @@ def einstein_a_from_strength(energy_ev, strength_a0_squared):
         Spontaneous-emission rate [s^-1]. A scalar is returned when both
         broadcast inputs are scalar.
     """
-    energy_ev, strength_a0_squared = np.broadcast_arrays(
-        np.asarray(energy_ev, dtype=float),
+    energy_eV, strength_a0_squared = np.broadcast_arrays(
+        np.asarray(energy_eV, dtype=float),
         np.asarray(strength_a0_squared, dtype=float),
     )
-    if (np.any(~np.isfinite(energy_ev))
+    if (np.any(~np.isfinite(energy_eV))
             or np.any(~np.isfinite(strength_a0_squared))):
         raise ValueError("energy and dipole strength must be finite")
-    if np.any(energy_ev < 0.0):
+    if np.any(energy_eV < 0.0):
         raise ValueError("photon transition energy must be non-negative")
     if np.any(strength_a0_squared < 0.0):
         raise ValueError("dipole strength must be non-negative")
@@ -941,7 +941,7 @@ def einstein_a_from_strength(energy_ev, strength_a0_squared):
     E_hartree = 2.0 * RYDBERG_EV
     tau_au = (HBAR / E_CHARGE) / E_hartree
     rates = ((4.0 / 3.0) * FINE_STRUCTURE**3 / tau_au
-             * (energy_ev / E_hartree)**3 * strength_a0_squared)
+             * (energy_eV / E_hartree)**3 * strength_a0_squared)
     return float(rates) if rates.ndim == 0 else rates
 
 
@@ -979,20 +979,20 @@ def einstein_a(n_u, n_l, Z, A=None):
         A_ul (float): spontaneous emission rate in s⁻¹
     """
     mu = reduced_mass_factor(Z, A)
-    delta_E_ev = (Z**2) * RYDBERG_EV * mu * (1.0/n_l**2 - 1.0/n_u**2)
+    delta_E_eV = (Z**2) * RYDBERG_EV * mu * (1.0/n_l**2 - 1.0/n_u**2)
     S = line_strength(n_u, n_l, Z) / mu**2
     g_u = 2 * n_u**2
-    return einstein_a_from_strength(delta_E_ev, S / g_u)
+    return einstein_a_from_strength(delta_E_eV, S / g_u)
 
 
 @lru_cache(maxsize=None)
 def _einstein_a_substate_rates_cached(n_u, n_l, Z, A):
     """Cached tuple of partial ``n_u``-substate rates for decay to ``n_l``."""
     mu = reduced_mass_factor(Z, A)
-    delta_E_ev = (Z**2) * RYDBERG_EV * mu * (
+    delta_E_eV = (Z**2) * RYDBERG_EV * mu * (
         1.0 / n_l**2 - 1.0 / n_u**2)
     # dipoles are tabulated in a0; in reduced Bohr radii |d|^2 carries (m_e/mu)^2
-    prefactor = einstein_a_from_strength(delta_E_ev, 1.0) / mu**2
+    prefactor = einstein_a_from_strength(delta_E_eV, 1.0) / mu**2
     D_q = _uncoupled_dipole_matrices(n_u, n_l, Z)
     rates = np.zeros(2 * n_u**2, dtype=float)
     for D in D_q.values():

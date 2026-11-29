@@ -10,7 +10,7 @@ the :class:`~starkzee.line_profile.LineProfile` class.  Each panel shows:
 - Transverse (90°) and parallel (0°) broadened profiles
 - Discrete stick spectrum at zero microfield (:math:`F = 0`)
 
-``Ti_ev`` is supplied so the static solver folds in thermal Doppler
+``Ti_eV`` is supplied so the static solver folds in thermal Doppler
 broadening — without it the Stark-Zeeman components at these conditions are
 narrower than the grid spacing, and the profile comes out as an
 undersampled, spiky Lorentzian sum rather than a smooth curve.

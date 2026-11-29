@@ -135,7 +135,7 @@ def make_figure(fields_v_m, starkzee, arc_energies_ghz, arc_highlights,
                 arc_version, output: Path, show: bool):
     fields_v_cm = fields_v_m / 100.0
     starkzee_energies_ghz = (
-        starkzee.energies_ev - starkzee.reference_energy_ev
+        starkzee.energies_eV - starkzee.reference_energy_eV
     ) * EV_TO_GHZ
     starkzee_branch = _dominant_branch(
         starkzee_energies_ghz, starkzee.highlights)
@@ -186,7 +186,7 @@ def make_figure(fields_v_m, starkzee, arc_energies_ghz, arc_highlights,
     output.parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(output, dpi=180, bbox_inches="tight")
 
-    print(f"StarkZee basis dimension: {starkzee.energies_ev.shape[1]}")
+    print(f"StarkZee basis dimension: {starkzee.energies_eV.shape[1]}")
     print(f"ARC basis dimension:      {arc_energies_ghz.shape[1]}")
     print(
         "Maximum absolute target-branch difference: "
@@ -223,10 +223,10 @@ def main():
     starkzee = calculate_starkzee(fields_v_m)
     arc_energies_ghz, arc_highlights, arc_calculation = calculate_arc(
         arc, fields_v_m)
-    if starkzee.energies_ev.shape != arc_energies_ghz.shape:
+    if starkzee.energies_eV.shape != arc_energies_ghz.shape:
         raise RuntimeError(
             "The matched StarkZee and ARC bases have different dimensions: "
-            f"{starkzee.energies_ev.shape[1]} and {arc_energies_ghz.shape[1]}")
+            f"{starkzee.energies_eV.shape[1]} and {arc_energies_ghz.shape[1]}")
     if len(starkzee.basis) != len(arc_calculation.basisStates):
         raise RuntimeError("basis-state counts differ after matched setup")
 

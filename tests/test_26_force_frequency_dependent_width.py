@@ -10,13 +10,13 @@ import warnings
 import numpy as np
 
 from starkzee.static_profile import calculate_static_profile
-from starkzee.utils import wavelength_nm_to_energy_ev
+from starkzee.utils import wavelength_nm_to_energy_eV
 
 
 def _common(Ne=1e19, Te=5.0, Ti=5.0):
-    E = wavelength_nm_to_energy_ev(np.linspace(654, 658, 2000))
-    return dict(n_u=3, n_l=2, Z=1, B=1.0, Ne_m3=Ne, Te_ev=Te, energies_ev=E,
-                num_f=10, num_mu=4, Ti_ev=Ti)
+    E = wavelength_nm_to_energy_eV(np.linspace(654, 658, 2000))
+    return dict(n_u=3, n_l=2, Z=1, B=1.0, Ne_m3=Ne, Te_eV=Te, energies_eV=E,
+                num_f=10, num_mu=4, Ti_eV=Ti)
 
 
 def test_default_honors_requested_width_without_override_warning():

@@ -34,33 +34,33 @@ from starkzee.broadening import (
 from starkzee.utils import E_CHARGE, HBAR
 
 
-def cutoff_frequency_ev(Ne_m3, Te_ev, B):
+def cutoff_frequency_eV(Ne_m3, Te_eV, B):
     """omega_c0 = max(omega_p, omega_L, omega_e) [eV], the level-independent part of the cutoff."""
     rad = max(calculate_plasma_frequency(Ne_m3), calculate_larmor_frequency(B),
-              calculate_configuration_frequency(Ne_m3, Te_ev))
+              calculate_configuration_frequency(Ne_m3, Te_eV))
     return rad * HBAR / E_CHARGE
 
 
-def impact_factors(energies_ev, Ne_m3, Te_ev, B, n, Z):
+def impact_factors(energies_eV, Ne_m3, Te_eV, B, n, Z):
     """``W[a, b] = W0 [C_n + G(0, max(omega_c0, |E_a - E_b|))]`` [eV/a0^2] for the given level energies."""
-    E = np.asarray(energies_ev, dtype=float)
-    omega_c = np.maximum(cutoff_frequency_ev(Ne_m3, Te_ev, B), np.abs(E[:, None] - E[None, :]))
+    E = np.asarray(energies_eV, dtype=float)
+    omega_c = np.maximum(cutoff_frequency_eV(Ne_m3, Te_eV, B), np.abs(E[:, None] - E[None, :]))
     C = _strong_collision_constant(max(2, int(round(n))))
-    return calculate_electron_impact_prefactor(Ne_m3, Te_ev) * (C + gbk_model(0.0, omega_c, Te_ev, Z, n=n))
+    return calculate_electron_impact_prefactor(Ne_m3, Te_eV) * (C + gbk_model(0.0, omega_c, Te_eV, Z, n=n))
 
 
-def line_center_factor(Ne_m3, Te_ev, B, n, Z):
+def line_center_factor(Ne_m3, Te_eV, B, n, Z):
     """W0 [C_n + G(0, omega_c0)]: the common factor of degenerate levels [eV/a0^2]."""
     C = _strong_collision_constant(max(2, int(round(n))))
-    return calculate_electron_impact_prefactor(Ne_m3, Te_ev) * (
-        C + gbk_model(0.0, cutoff_frequency_ev(Ne_m3, Te_ev, B), Te_ev, Z, n=n))
+    return calculate_electron_impact_prefactor(Ne_m3, Te_eV) * (
+        C + gbk_model(0.0, cutoff_frequency_eV(Ne_m3, Te_eV, B), Te_eV, Z, n=n))
 
 
-def scalar_width_ev(detuning_ev, r2_mean, Ne_m3, Te_ev, B, n, Z):
+def scalar_width_eV(detuning_eV, r2_mean, Ne_m3, Te_eV, B, n, Z):
     """Scalar impact width W0 <r^2> [C_n + G(detuning, omega_c0)] [eV] (frequency-dependent form)."""
     C = _strong_collision_constant(max(2, int(round(n))))
-    return calculate_electron_impact_prefactor(Ne_m3, Te_ev) * r2_mean * (
-        C + gbk_model(detuning_ev, cutoff_frequency_ev(Ne_m3, Te_ev, B), Te_ev, Z, n=n))
+    return calculate_electron_impact_prefactor(Ne_m3, Te_eV) * r2_mean * (
+        C + gbk_model(detuning_eV, cutoff_frequency_eV(Ne_m3, Te_eV, B), Te_eV, Z, n=n))
 
 
 class ManifoldCollisionData:
@@ -69,12 +69,12 @@ class ManifoldCollisionData:
     r : three (dim_ext, dim_ext) Hermitian matrices (x, y, z) [a0]; the first
         ``dim`` states are the manifold, the rest the perturbers.
 
-    energies_ev : field-free level energy of each extended state.
+    energies_eV : field-free level energy of each extended state.
     """
 
-    def __init__(self, r, energies_ev, dim):
+    def __init__(self, r, energies_eV, dim):
         self.r = [np.asarray(c, dtype=complex) for c in r]
-        self.energies_ev = np.asarray(energies_ev, dtype=float)
+        self.energies_eV = np.asarray(energies_eV, dtype=float)
         self.dim = int(dim)
         m = self.dim
         self.r2 = sum(c[:m] @ c[:, :m] for c in self.r)          # unweighted closure sum_c r_c r_c
@@ -97,13 +97,13 @@ class ManifoldCollisionData:
         return np.real(np.einsum("ik,ij,jk->k", V.conj(), self.r2, V)) / self.r2_mean
 
 
-def build_level_collision_operator(vectors_u, vectors_l, upper, lower, Ne_m3, Te_ev, B, n, Z,
+def build_level_collision_operator(vectors_u, vectors_l, upper, lower, Ne_m3, Te_eV, B, n, Z,
                                    electron_interference=True):
     """Phi [eV] in the coherence basis of the dressed states (columns of vectors_u/l)."""
     Vu = np.asarray(vectors_u, dtype=complex)
     Vl = np.asarray(vectors_l, dtype=complex)
-    W_u = impact_factors(upper.energies_ev, Ne_m3, Te_ev, B, n, Z)
-    W_l = impact_factors(lower.energies_ev, Ne_m3, Te_ev, B, n, Z)
+    W_u = impact_factors(upper.energies_eV, Ne_m3, Te_eV, B, n, Z)
+    W_l = impact_factors(lower.energies_eV, Ne_m3, Te_eV, B, n, Z)
     A_u = Vu.conj().T @ upper.self_term(W_u) @ Vu
     A_l = Vl.conj().T @ lower.self_term(W_l) @ Vl
     du, dl = Vu.shape[0], Vl.shape[0]

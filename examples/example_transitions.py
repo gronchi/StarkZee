@@ -29,31 +29,31 @@ except (AttributeError, ValueError):
 
 from starkzee.static_profile import discrete_transitions, calculate_static_profile
 from starkzee.radiator import line_strength, oscillator_strength, einstein_a
-from starkzee.utils import reduced_mass_rydberg_ev, energy_ev_to_wavelength_nm
+from starkzee.utils import reduced_mass_rydberg_eV, energy_eV_to_wavelength_nm
 
 # ─────────────────────────────────────────────────────────────────────────────
 # Helpers
 # ─────────────────────────────────────────────────────────────────────────────
 
-POL_COLOR = {0: "#e74c3c", -1: "#3498db", 1: "#2ecc71"}  # π, σ+, σ−
-POL_LABEL = {0: "π (q=0)", -1: "σ+ (q=−1)", 1: "σ− (q=+1)"}
+POL_COLOR = {0: "#e74c3c", 1: "#3498db", -1: "#2ecc71"}  # keyed by delta_m: π, σ+, σ−
+POL_LABEL = {0: "π (Δm=0)", 1: "σ+ (Δm=+1)", -1: "σ− (Δm=−1)"}
 
 
 def bohr_energy(n_u, n_l, Z, A=1):
-    return (Z**2) * reduced_mass_rydberg_ev(Z, A) * (1.0/n_l**2 - 1.0/n_u**2)
+    return (Z**2) * reduced_mass_rydberg_eV(Z, A) * (1.0/n_l**2 - 1.0/n_u**2)
 
 
 def plot_stick_spectrum(ax, tr, E0, normalize=True, title="", show_legend=True):
     """Plot discrete transitions as vertical lines colored by polarization."""
-    det = (tr['energy_ev'] - E0) * 1e3  # detuning in meV
+    det = (tr['energy_eV'] - E0) * 1e3  # detuning in meV
     s = tr['strength']
     if normalize and s.max() > 0:
         s = s / s.max()
-    for q in [0, -1, 1]:
-        mask = tr['q'] == q
+    for dm in [0, 1, -1]:
+        mask = tr['delta_m'] == dm
         if mask.any():
             ax.vlines(det[mask], 0, s[mask],
-                      colors=POL_COLOR[q], label=POL_LABEL[q],
+                      colors=POL_COLOR[dm], label=POL_LABEL[dm],
                       linewidth=1.8, alpha=0.85)
     ax.set_xlabel("Detuning from E₀ (meV)", fontsize=10)
     ax.set_ylabel("Norm. strength" if normalize else "|d|² (a₀²)", fontsize=10)
@@ -77,13 +77,13 @@ E0 = bohr_energy(n_u, n_l, Z)
 tr = discrete_transitions(n_u=n_u, n_l=n_l, Z=Z, B=B,
                            fine_structure=True, min_strength=1e-6)
 
-print(f"{'#':>3}  {'E (eV)':>12}  {'ΔE (meV)':>10}  {'q':>4}  "
+print(f"{'#':>3}  {'E (eV)':>12}  {'ΔE (meV)':>10}  {'pol':>4}  "
       f"{'|d|² (a₀²)':>12}  {'upper':>6}  {'lower':>6}")
 print("-" * 65)
-for k in range(len(tr['energy_ev'])):
-    det_mev = (tr['energy_ev'][k] - E0) * 1e3
-    pol = {0: "π", -1: "σ+", 1: "σ−"}[tr['q'][k]]
-    print(f"{k+1:>3}  {tr['energy_ev'][k]:>12.6f}  {det_mev:>10.4f}  "
+for k in range(len(tr['energy_eV'])):
+    det_mev = (tr['energy_eV'][k] - E0) * 1e3
+    pol = {0: "π", 1: "σ+", -1: "σ−"}[tr['delta_m'][k]]
+    print(f"{k+1:>3}  {tr['energy_eV'][k]:>12.6f}  {det_mev:>10.4f}  "
           f"{pol:>4}  {tr['strength'][k]:>12.6f}  "
           f"{tr['upper_idx'][k]:>6}  {tr['lower_idx'][k]:>6}")
 
@@ -146,28 +146,28 @@ plot_stick_spectrum(ax_b5, tr_b5, E0,
 Ne, Te = 1e23, 5.0
 energies = E0 + np.linspace(-0.005, 0.005, 1000)
 pi, sp, sm = calculate_static_profile(
-    n_u=2, n_l=1, Z=1, B=5.0, Ne_m3=Ne, Te_ev=Te,
-    energies_ev=energies, num_f=25, num_mu=8,
+    n_u=2, n_l=1, Z=1, B=5.0, Ne_m3=Ne, Te_eV=Te,
+    energies_eV=energies, num_f=25, num_mu=8,
     fine_structure=True, frequency_dependent_width=False
 )
-det_ev  = (energies - E0) * 1e3
+det_eV  = (energies - E0) * 1e3
 total   = pi + sp + sm
 total_n = total / total.max()
 
-ax_full.plot(det_ev, total_n, color="k", linewidth=1.5, label="Total profile")
-ax_full.plot(det_ev, pi / total.max(), color=POL_COLOR[0],
+ax_full.plot(det_eV, total_n, color="k", linewidth=1.5, label="Total profile")
+ax_full.plot(det_eV, pi / total.max(), color=POL_COLOR[0],
              linewidth=1.0, linestyle="--", alpha=0.7, label="π")
-ax_full.plot(det_ev, (sp + sm) / total.max(), color=POL_COLOR[-1],
+ax_full.plot(det_eV, (sp + sm) / total.max(), color=POL_COLOR[1],
              linewidth=1.0, linestyle=":", alpha=0.7, label="σ+σ−")
 
 # Overlay sticks (normalized to profile peak)
 s5 = tr_b5['strength']
 s5_n = s5 / s5.max() * 0.5
-det5 = (tr_b5['energy_ev'] - E0) * 1e3
-for q in [0, -1, 1]:
-    mask = tr_b5['q'] == q
+det5 = (tr_b5['energy_eV'] - E0) * 1e3
+for dm in [0, 1, -1]:
+    mask = tr_b5['delta_m'] == dm
     ax_full.vlines(det5[mask], 0, s5_n[mask],
-                   colors=POL_COLOR[q], alpha=0.4, linewidth=1.2)
+                   colors=POL_COLOR[dm], alpha=0.4, linewidth=1.2)
 
 ax_full.set_xlabel("Detuning (meV)", fontsize=10)
 ax_full.set_ylabel("Norm. intensity", fontsize=10)
@@ -183,7 +183,7 @@ for Fz_vm, alpha in [(0.0, 1.0), (5e7, 0.65), (2e8, 0.35)]:
     tr_f = discrete_transitions(n_u=2, n_l=1, Z=1, B=B_panel,
                                  Fz=Fz_vm, fine_structure=False,
                                  min_strength=1e-6)
-    det = (tr_f['energy_ev'] - E0_lya) * 1e3
+    det = (tr_f['energy_eV'] - E0_lya) * 1e3
     s   = tr_f['strength'] / tr_f['strength'].max()
     label = f"F={Fz_vm:.0e} V/m" if Fz_vm > 0 else "F=0"
     ax_stark.vlines(det, 0, s * alpha, alpha=alpha,
@@ -203,14 +203,14 @@ ax_stark.axhline(0, color="gray", linewidth=0.5)
 E0_hb = bohr_energy(4, 2, 1)
 tr_hb = discrete_transitions(n_u=4, n_l=2, Z=1, B=5.0,
                                fine_structure=True, min_strength=1e-5)
-det_hb = (tr_hb['energy_ev'] - E0_hb) * 1e3
+det_hb = (tr_hb['energy_eV'] - E0_hb) * 1e3
 s_hb   = tr_hb['strength'] / tr_hb['strength'].max()
-for q in [0, -1, 1]:
-    mask = tr_hb['q'] == q
+for dm in [0, 1, -1]:
+    mask = tr_hb['delta_m'] == dm
     if mask.any():
         ax_hb.vlines(det_hb[mask], 0, s_hb[mask],
-                     colors=POL_COLOR[q], linewidth=1.2, alpha=0.85,
-                     label=POL_LABEL[q])
+                     colors=POL_COLOR[dm], linewidth=1.2, alpha=0.85,
+                     label=POL_LABEL[dm])
 ax_hb.set_xlabel("Detuning (meV)", fontsize=10)
 ax_hb.set_ylabel("Norm. strength", fontsize=10)
 ax_hb.set_title("H Hβ (n=4→2)  B=5 T\nMany Stark-Zeeman components", fontsize=11)
@@ -225,14 +225,14 @@ ax_hb.axhline(0, color="gray", linewidth=0.5)
 B_hib = 5000.0
 tr_hib = discrete_transitions(n_u=2, n_l=1, Z=1, B=B_hib,
                                fine_structure=True, min_strength=1e-6)
-det_hib = (tr_hib['energy_ev'] - E0) * 1e3
+det_hib = (tr_hib['energy_eV'] - E0) * 1e3
 s_hib   = tr_hib['strength'] / tr_hib['strength'].max()
-for q in [0, -1, 1]:
-    mask = tr_hib['q'] == q
+for dm in [0, 1, -1]:
+    mask = tr_hib['delta_m'] == dm
     if mask.any():
         ax_hib.vlines(det_hib[mask], 0, s_hib[mask],
-                      colors=POL_COLOR[q], linewidth=1.8, alpha=0.85,
-                      label=POL_LABEL[q])
+                      colors=POL_COLOR[dm], linewidth=1.8, alpha=0.85,
+                      label=POL_LABEL[dm])
 ax_hib.set_xlabel("Detuning from E₀ (meV)", fontsize=10)
 ax_hib.set_ylabel("Norm. strength", fontsize=10)
 ax_hib.set_title(f"H Ly-α  B={B_hib:.0f} T\nZeeman dominates (μ_B B ≫ ξ)", fontsize=11)

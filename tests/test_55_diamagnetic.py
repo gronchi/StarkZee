@@ -71,12 +71,12 @@ def test_profile_shift_at_500_tesla():
     profiles = {}
     for dia in (True, False):
         r = c_iv_5_4(B, diamagnetic=dia)
-        E0 = r.line_energy_ev
+        E0 = r.line_energy_eV
         grid = np.linspace(E0 - 0.15, E0 + 0.15, 1501)
         with warnings.catch_warnings():
             warnings.simplefilter("ignore")
             pi, sp, sm = calculate_static_profile(5, 4, 4, B, 2e24, 10.0, grid, num_f=8, num_mu=2, radiator=r,
-                                                  Ti_ev=10.0, electron_operator=True)
+                                                  Ti_eV=10.0, electron_operator=True)
         profiles[dia] = pi + 0.5 * (sp + sm)
     a, b = profiles[True], profiles[False]
     shift = (np.sum(grid * a) / np.sum(a) - np.sum(grid * b) / np.sum(b)) * EV_TO_CM

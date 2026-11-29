@@ -10,7 +10,7 @@ profiles or apply an instrumental slit function.
 
 ``compute_profile`` is the historical name of the static path and is an alias
 of ``compute_static_profile``.  ``compute_ffm_profile`` is the separate
-dynamic-ion path and requires ``Ti_ev``.  The code does not switch between
+dynamic-ion path and requires ``Ti_eV``.  The code does not switch between
 these models automatically.  Both calls populate the same user-facing result
 attributes.
 
@@ -21,7 +21,7 @@ Package responsibilities
    axes, and the Stokes observation-angle combination.
 
 #. ``static_profile.py`` performs the quasi-static microfield average and can
-   include Doppler broadening when ``Ti_ev`` is supplied.
+   include Doppler broadening when ``Ti_eV`` is supplied.
 
 #. ``radiator.py`` constructs the field-free plus magnetic Hamiltonian
    :math:`H_A` and transition dipole matrices in the uncoupled

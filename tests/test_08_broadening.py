@@ -166,7 +166,7 @@ def test_width_positive_finite(Ne, Te, B, Z, n):
 def test_gbk_positive():
     """G(δω) must be positive for any δω."""
     for dw in [0.0, 0.01, 0.1, 1.0]:
-        g = gbk_model(dw, omega_c_ev=1e-3, Te_ev=10.0, Z=4, n=5)
+        g = gbk_model(dw, omega_c_eV=1e-3, Te_eV=10.0, Z=4, n=5)
         assert g >= 0, f"GBK negative at dω={dw}: {g}"
 
 def test_gbk_decreasing():

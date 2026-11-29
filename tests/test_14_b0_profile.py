@@ -34,8 +34,8 @@ def static_profile_b0(n_u, n_l, Z, Ne, Te, detuning_range=0.05, npts=200,
     E0 = transition_energy(n_u, n_l, Z)
     energies = E0 + np.linspace(-detuning_range, detuning_range, npts)
     return energies, calculate_static_profile(
-        n_u=n_u, n_l=n_l, Z=Z, B=B, Ne_m3=Ne, Te_ev=Te,
-        energies_ev=energies, num_f=num_f, num_mu=num_mu,
+        n_u=n_u, n_l=n_l, Z=Z, B=B, Ne_m3=Ne, Te_eV=Te,
+        energies_eV=energies, num_f=num_f, num_mu=num_mu,
         use_screening=True, quadratic_zeeman=False, fine_structure=True,
         frequency_dependent_width=False, use_empirical_data=False
     )
@@ -105,8 +105,8 @@ def test_b0_ffm_profile_runs():
     energies = E0 + np.linspace(-0.05, 0.05, 100)
 
     pi, sp, sm = calculate_ffm_profile(
-        n_u=n_u, n_l=n_l, Z=Z, B=0.0, Ne_m3=Ne, Te_ev=Te, Ti_ev=Ti,
-        A_ion=1, energies_ev=energies, num_f=15, num_mu=6,
+        n_u=n_u, n_l=n_l, Z=Z, B=0.0, Ne_m3=Ne, Te_eV=Te, Ti_eV=Ti,
+        A_ion=1, energies_eV=energies, num_f=15, num_mu=6,
         fine_structure=True
     )
     total = pi + sp + sm

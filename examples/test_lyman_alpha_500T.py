@@ -32,7 +32,7 @@ try:
 except (AttributeError, ValueError):
     pass
 
-from starkzee.utils import energy_ev_to_wavelength_nm, RYDBERG_EV
+from starkzee.utils import energy_eV_to_wavelength_nm, RYDBERG_EV
 from starkzee.static_profile import calculate_static_profile
 
 
@@ -48,18 +48,18 @@ def run_test():
 
     # Energy grid: ±0.20 eV around E0
     detuning_grid = np.linspace(-0.2, 0.2, 600)
-    energies_ev   = E0 + detuning_grid
+    energies_eV   = E0 + detuning_grid
 
     print("=" * 70)
     print("test_lyman_alpha_500T: H Lyman-alpha — B = 500 T")
     print(f"  Z={Z}, B={B} T, Ne={Ne:.1e} m^-3, Te={Te} eV")
-    print(f"  E0 = {E0:.6f} eV  ({energy_ev_to_wavelength_nm(E0):.6f} nm)")
+    print(f"  E0 = {E0:.6f} eV  ({energy_eV_to_wavelength_nm(E0):.6f} nm)")
     print("=" * 70)
 
     print("-> Computing static Stark-Zeeman profile (unconvolved)…")
     pi, sig_plus, sig_minus = calculate_static_profile(
-        n_u=2, n_l=1, Z=Z, B=B, Ne_m3=Ne, Te_ev=Te,
-        energies_ev=energies_ev,
+        n_u=2, n_l=1, Z=Z, B=B, Ne_m3=Ne, Te_eV=Te,
+        energies_eV=energies_eV,
         num_f=30, num_mu=10,
         use_screening=True,
         quadratic_zeeman=True,

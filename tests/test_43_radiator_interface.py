@@ -8,13 +8,13 @@ from starkzee.radiators import HydrogenicTransition, Manifold
 from starkzee.static_profile import calculate_static_profile
 
 GRID = np.linspace(1.8890, 1.8905, 201)
-PLASMA = dict(B=2.0, Ne_m3=1e20, Te_ev=5.0, num_f=4, num_mu=2)
+PLASMA = dict(B=2.0, Ne_m3=1e20, Te_eV=5.0, num_f=4, num_mu=2)
 
 
 def _profile(**kw):
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
-        return calculate_static_profile(energies_ev=GRID, **PLASMA, **kw)
+        return calculate_static_profile(energies_eV=GRID, **PLASMA, **kw)
 
 
 @pytest.mark.parametrize("options", [{}, dict(electron_operator=True),
@@ -48,5 +48,5 @@ def test_manifold_shapes_and_units(empirical):
         # the quadratic Zeeman term (eigh reads one triangle only).
         np.testing.assert_allclose(m.H0, m.H0.conj().T, atol=1e-10 * np.abs(m.H0).max())
     assert {q: r.dipoles[q].shape for q in (-1, 0, 1)} == {q: (8, 18) for q in (-1, 0, 1)}   # lower x upper
-    assert r.unit_to_ev == (pytest.approx(1.2398419843e-4, rel=1e-9) if empirical else 1.0)
+    assert r.unit_to_eV == (pytest.approx(1.2398419843e-4, rel=1e-9) if empirical else 1.0)
     assert r.E0_line == pytest.approx(r.E0_physical, rel=1e-4)       # Balmer-alpha, ~1.89 eV

@@ -33,7 +33,7 @@ def centroids(r, Fz, Fx):
     """Intensity-weighted mean frequency [eV] of each polarization q for one field."""
     eu, vu = np.linalg.eigh(r.upper.H0 + Fz * r.upper.M_z + Fx * r.upper.M_x)
     el, vl = np.linalg.eigh(r.lower.H0 + Fz * r.lower.M_z + Fx * r.lower.M_x)
-    nu = (eu[None, :] - el[:, None]) * r.unit_to_ev
+    nu = (eu[None, :] - el[:, None]) * r.unit_to_eV
     out = {}
     for q in (-1, 0, 1):
         s = np.abs(vl.conj().T @ r.dipoles[q] @ vu) ** 2
@@ -99,22 +99,22 @@ IDS = [f"{f.__name__}-{z}" for f, z in CASES]
 @pytest.mark.parametrize("build, zeeman", CASES, ids=IDS)
 def test_sigma_mean_sits_on_pi_without_the_diamagnetic_term(build, zeeman):
     r = build(zeeman, diamagnetic=False)
-    zeeman_ev = BOHR_MAGNETON_EV_T * B
+    zeeman_eV = BOHR_MAGNETON_EV_T * B
     for Fz, Fx in [(0.0, 0.0)] + fields(r):
         c = centroids(r, Fz, Fx)
-        assert abs((c[1] + c[-1]) / 2 - c[0]) < 1e-9 * zeeman_ev, (Fz, Fx)
-        assert abs(c[1] - c[-1]) > 0.1 * zeeman_ev                    # the components are split
+        assert abs((c[1] + c[-1]) / 2 - c[0]) < 1e-9 * zeeman_eV, (Fz, Fx)
+        assert abs(c[1] - c[-1]) > 0.1 * zeeman_eV                    # the components are split
 
 
 @pytest.mark.parametrize("build, zeeman", [c for c in CASES if c[0] is not he_i],
                          ids=[i for c, i in zip(CASES, IDS) if c[0] is not he_i])
 def test_diamagnetic_offset_does_not_depend_on_the_electric_field(build, zeeman):
     r = build(zeeman, diamagnetic=True)
-    zeeman_ev = BOHR_MAGNETON_EV_T * B
+    zeeman_eV = BOHR_MAGNETON_EV_T * B
     reference = sigma_minus_pi(r)
-    assert abs(reference) > 1e-4 * zeeman_ev
+    assert abs(reference) > 1e-4 * zeeman_eV
     for Fz, Fx in fields(r):
-        assert sigma_minus_pi(r, Fz, Fx) == pytest.approx(reference, rel=0, abs=1e-9 * zeeman_ev), (Fz, Fx)
+        assert sigma_minus_pi(r, Fz, Fx) == pytest.approx(reference, rel=0, abs=1e-9 * zeeman_eV), (Fz, Fx)
 
 
 def test_c_iv_diamagnetic_offset_is_small_and_blue():

@@ -17,7 +17,7 @@ from starkzee.angular import angular_dipole_element
 from starkzee.radiator import (
     build_basis, radial_dipole, dipole_matrix_elements
 )
-from starkzee.utils import reduced_mass_rydberg_ev
+from starkzee.utils import reduced_mass_rydberg_eV
 
 
 def relerr(got, ref):
@@ -36,7 +36,7 @@ def test_transition_energy_zero_field(n_u, n_l, Z):
     """
     At B~0, F=0, mean transition energy must equal -Z²Ry(1/n_l²-1/n_u²).
     """
-    E0_expected = (Z**2) * reduced_mass_rydberg_ev(Z) * (1.0/n_l**2 - 1.0/n_u**2)
+    E0_expected = (Z**2) * reduced_mass_rydberg_eV(Z) * (1.0/n_l**2 - 1.0/n_u**2)
     # Fine structure disabled: comparing to the non-relativistic Bohr formula.
     # MV+Darwin correctly shifts each n-shell by a different amount, so the
     # mean transition energy deviates from the Bohr value when FS is enabled.
@@ -143,14 +143,14 @@ def test_profile_peak_near_E0():
     Ne = 1e18  # very low density → narrow profile
     Te = 1.0
 
-    E0 = (Z**2) * reduced_mass_rydberg_ev(Z) * (1.0/n_l**2 - 1.0/n_u**2)
+    E0 = (Z**2) * reduced_mass_rydberg_eV(Z) * (1.0/n_l**2 - 1.0/n_u**2)
 
     detuning = np.linspace(-0.01, 0.01, 200)
     energies = E0 + detuning
 
     pi, sp, sm = calculate_static_profile(
-        n_u=n_u, n_l=n_l, Z=Z, B=B, Ne_m3=Ne, Te_ev=Te,
-        energies_ev=energies, num_f=10, num_mu=4,
+        n_u=n_u, n_l=n_l, Z=Z, B=B, Ne_m3=Ne, Te_eV=Te,
+        energies_eV=energies, num_f=10, num_mu=4,
         use_screening=False, quadratic_zeeman=False,
         frequency_dependent_width=False
     )

@@ -1,7 +1,7 @@
 import pytest
 import numpy as np
 from starkzee.radiator import build_hamiltonian, build_basis
-from starkzee.utils import BOHR_MAGNETON_EV_T, G_S, energy_ev_to_wavenumber_cm
+from starkzee.utils import BOHR_MAGNETON_EV_T, G_S, energy_eV_to_wavenumber_cm
 
 def test_empirical_hamiltonian_b0():
     """Test that B=0 Hamiltonian exactly reproduces empirical energies on its diagonal."""
@@ -81,7 +81,7 @@ def test_empirical_zeeman_unit_scale():
     from starkzee.utils import orbital_g_factor
     basis = build_basis(n)
     m_vals = [orbital_g_factor(Z) * s.ml + G_S * s.ms for s in basis]
-    zeeman_span_cm = float(energy_ev_to_wavenumber_cm(
+    zeeman_span_cm = float(energy_eV_to_wavenumber_cm(
         (max(m_vals) - min(m_vals)) * BOHR_MAGNETON_EV_T * B
     ))  # ≈ 1.87 cm⁻¹ at B=1 T
 

@@ -22,8 +22,8 @@ def _profile(*args, **kw):
 def test_b0_single_direction_equals_angle_average(options):
     # B = 1e-12 T takes the angle quadrature; Zeeman effects are ~1e-16 of the widths
     grid = np.linspace(1.8877, 1.8897, 401)
-    iso = _profile(3, 2, 1, 0.0, 1e21, 5.0, grid, num_f=6, num_mu=4, Ti_ev=2.0, **options)
-    avg = _profile(3, 2, 1, 1e-12, 1e21, 5.0, grid, num_f=6, num_mu=4, Ti_ev=2.0, **options)
+    iso = _profile(3, 2, 1, 0.0, 1e21, 5.0, grid, num_f=6, num_mu=4, Ti_eV=2.0, **options)
+    avg = _profile(3, 2, 1, 1e-12, 1e21, 5.0, grid, num_f=6, num_mu=4, Ti_eV=2.0, **options)
     scale = max(np.max(p) for p in avg)
     for a, b in zip(iso, avg):
         assert np.max(np.abs(a - b)) < 1e-8 * scale
@@ -53,9 +53,9 @@ def _without_m(r):
 def test_delta_m_blocks_match_the_full_generator(make, nnz, ne, center, half):
     out = []
     for r in (make(), _without_m(make())):
-        E0 = center if center is not None else r.line_energy_ev
+        E0 = center if center is not None else r.line_energy_eV
         grid = np.linspace(E0 - half, E0 + half, 601)
-        out.append(_profile(*nnz, 0.0, ne, 5.0, grid, num_f=4, num_mu=2, radiator=r, Ti_ev=5.0, **PPP))
+        out.append(_profile(*nnz, 0.0, ne, 5.0, grid, num_f=4, num_mu=2, radiator=r, Ti_eV=5.0, **PPP))
     scale = max(np.max(p) for p in out[1])
     for a, b in zip(*out):
         assert np.max(np.abs(a - b)) < 1e-9 * scale

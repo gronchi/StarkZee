@@ -23,9 +23,9 @@ C_n is the strong-collision constant outside G; G itself is
 
     G(Δω) = ½ E₁(y),   y = (ħn²/2Z)² (Δω² + ω_c²) / (E_H k_B T_e)
 
-In eV units (omega_c_ev = ħω_c/e, etc.) this simplifies to
+In eV units (omega_c_eV = ħω_c/e, etc.) this simplifies to
 
-    y = (n²/2Z)² (delta_omega_ev² + omega_c_ev²) / (Ryd_ev × Te_ev)
+    y = (n²/2Z)² (delta_omega_eV² + omega_c_eV²) / (Ryd_eV × Te_eV)
 
 where Ryd = e²/2a₀ = 13.6057 eV.  GBK, Ferri and ZEST all use this same definition
 (GBK calls it "E_H"; ZEST and modern convention call it "Ryd").  No factors are missing.
@@ -118,26 +118,26 @@ def main():
 
     # ── Plasma conditions ──────────────────────────────────────────────────
     Ne_m3 = 1e23         # Ne = 1e17 cm^-3 = 1e23 m^-3
-    Te_ev = 5.0
+    Te_eV = 5.0
     Z     = 1
     n     = 2             # Lyman-α upper level (n=2 → n=1)
 
     omega_p    = sz_broad.calculate_plasma_frequency(Ne_m3)
-    omega_p_ev = omega_p * HBAR / E_CHARGE
+    omega_p_eV = omega_p * HBAR / E_CHARGE
 
-    omega_e    = sz_broad.calculate_configuration_frequency(Ne_m3, Te_ev)
-    omega_e_ev = omega_e * HBAR / E_CHARGE
+    omega_e    = sz_broad.calculate_configuration_frequency(Ne_m3, Te_eV)
+    omega_e_eV = omega_e * HBAR / E_CHARGE
 
     B_crit = omega_e * M_ELECTRON / E_CHARGE   # B where ω_L = ω_e
 
-    print(f"omega_p  = {omega_p:.4e} rad/s  ({omega_p_ev*1e3:.2f} meV)")
-    print(f"omega_e  = {omega_e:.4e} rad/s  ({omega_e_ev*1e3:.2f} meV)")
+    print(f"omega_p  = {omega_p:.4e} rad/s  ({omega_p_eV*1e3:.2f} meV)")
+    print(f"omega_e  = {omega_e:.4e} rad/s  ({omega_e_eV*1e3:.2f} meV)")
     print(f"B_crit (omega_L = omega_e) = {B_crit:.1f} T")
     print()
 
     # ── Detuning axis in units of ω_p ─────────────────────────────────────
     w_red          = np.linspace(0.0, 40.0, 1000)   # Δω / ω_p
-    delta_omega_ev = w_red * omega_p_ev
+    delta_omega_eV = w_red * omega_p_eV
 
     # ── B values, line styles, labels ─────────────────────────────────────
     B_values   = [0.0, 100.0, 500.0, 1000.0]
@@ -178,17 +178,17 @@ def main():
     # =========================================================================
     print("=== Figure 1: ZEST Dimensionless Parameters (kappa_m * lambda_D = 30.0) ===")
 
-    Te_ev_fig1 = 1.0
+    Te_eV_fig1 = 1.0
 
-    kappa_m_fig1    = sz_broad.calculate_cutoff_kappa_m(Z, n, Te_ev_fig1)
+    kappa_m_fig1    = sz_broad.calculate_cutoff_kappa_m(Z, n, Te_eV_fig1)
     lambda_D_target = 30.0 / kappa_m_fig1
-    Ne_m3_fig1      = EPSILON_0 * Te_ev_fig1 / (E_CHARGE * lambda_D_target**2)
+    Ne_m3_fig1      = EPSILON_0 * Te_eV_fig1 / (E_CHARGE * lambda_D_target**2)
 
     omega_p_fig1    = sz_broad.calculate_plasma_frequency(Ne_m3_fig1)
-    omega_p_ev_fig1 = omega_p_fig1 * HBAR / E_CHARGE
-    omega_e_fig1    = sz_broad.calculate_configuration_frequency(Ne_m3_fig1, Te_ev_fig1)
+    omega_p_eV_fig1 = omega_p_fig1 * HBAR / E_CHARGE
+    omega_e_fig1    = sz_broad.calculate_configuration_frequency(Ne_m3_fig1, Te_eV_fig1)
 
-    delta_omega_ev_fig1 = w_red * omega_p_ev_fig1
+    delta_omega_eV_fig1 = w_red * omega_p_eV_fig1
 
     fig1, (ax1, ax2) = plt.subplots(1, 2, figsize=(7.0, 3.2), sharex=True, sharey=True, constrained_layout=True)
 
@@ -196,23 +196,23 @@ def main():
     for B, label, ls, color in zip(B_values, labels, linestyles, colors):
         omega_L     = sz_broad.calculate_larmor_frequency(B)
         omega_c_rad = max(omega_p_fig1, omega_e_fig1, omega_L)
-        omega_c_ev  = omega_c_rad * HBAR / E_CHARGE
-        G = sz_broad.gbk_model(delta_omega_ev_fig1, omega_c_ev, Te_ev_fig1, Z, n=n)
+        omega_c_eV  = omega_c_rad * HBAR / E_CHARGE
+        G = sz_broad.gbk_model(delta_omega_eV_fig1, omega_c_eV, Te_eV_fig1, Z, n=n)
         ax1.plot(w_red, G, linestyle=ls, lw=2.0, color=color, label=label)
-        omega_L_ev = omega_L * HBAR / E_CHARGE
-        print(f"  B = {B:6.0f} T:  omega_L = {omega_L_ev*1e3:7.2f} meV,  "
-              f"omega_c = {omega_c_ev*1e3:7.2f} meV,  G(0) = {G[0]:.3f}")
+        omega_L_eV = omega_L * HBAR / E_CHARGE
+        print(f"  B = {B:6.0f} T:  omega_L = {omega_L_eV*1e3:7.2f} meV,  "
+              f"omega_c = {omega_c_eV*1e3:7.2f} meV,  G(0) = {G[0]:.3f}")
 
     # GBK/ZEST reference: same formula, omega_c = omega_p only (B=0)
-    g_zest_ref_fig1 = sz_broad.gbk_zest_model(delta_omega_ev_fig1, Ne_m3_fig1, Te_ev_fig1, Z, n)
+    g_zest_ref_fig1 = sz_broad.gbk_zest_model(delta_omega_eV_fig1, Ne_m3_fig1, Te_eV_fig1, Z, n)
     ax1.plot(w_red, g_zest_ref_fig1, linestyle=(0,(3,1,1,1)), lw=1.5,
              label=r'GBK/ZEST ($\omega_c = \omega_p$)')
     print(f"  GBK/ZEST ref B=0:  G(0) = {g_zest_ref_fig1[0]:.3f}  (omega_c = omega_p)")
 
     print(f"\n--- ZEST-equivalent G(dw) (Te = 1 eV, Ne = {Ne_m3_fig1:.6e} m^-3) ---")
-    g_gbk   = sz_broad.gbk_zest_model(delta_omega_ev_fig1, Ne_m3_fig1, Te_ev_fig1, Z, n)
-    g_lee   = sz_broad.lee_model(delta_omega_ev_fig1, Ne_m3_fig1, Te_ev_fig1, Z, n)
-    g_dufty = sz_broad.dufty_model(delta_omega_ev_fig1, Ne_m3_fig1, Te_ev_fig1, Z, n)
+    g_gbk   = sz_broad.gbk_zest_model(delta_omega_eV_fig1, Ne_m3_fig1, Te_eV_fig1, Z, n)
+    g_lee   = sz_broad.lee_model(delta_omega_eV_fig1, Ne_m3_fig1, Te_eV_fig1, Z, n)
+    g_dufty = sz_broad.dufty_model(delta_omega_eV_fig1, Ne_m3_fig1, Te_eV_fig1, Z, n)
 
     ax2.plot(w_red, g_dufty, label='Dufty RPA', lw=1.5)
     ax2.plot(w_red, g_lee,   label='Lee',        lw=1.5, ls='--')
@@ -240,27 +240,27 @@ def main():
 
     fig2, (ax1, ax2) = plt.subplots(1, 2, figsize=(7.0, 3.2), sharex=True, sharey=True, constrained_layout=True)
 
-    print(f"--- StarkZee G(dw), omega_e = 1/tau_e = {omega_e_ev*1e3:.2f} meV ---")
+    print(f"--- StarkZee G(dw), omega_e = 1/tau_e = {omega_e_eV*1e3:.2f} meV ---")
     for B, label, ls, color in zip(B_values, labels, linestyles, colors):
         omega_L     = sz_broad.calculate_larmor_frequency(B)
         omega_c_rad = max(omega_p, omega_e, omega_L)
-        omega_c_ev  = omega_c_rad * HBAR / E_CHARGE
-        G = sz_broad.gbk_model(delta_omega_ev, omega_c_ev, Te_ev, Z, n=n)
+        omega_c_eV  = omega_c_rad * HBAR / E_CHARGE
+        G = sz_broad.gbk_model(delta_omega_eV, omega_c_eV, Te_eV, Z, n=n)
         ax1.plot(w_red, G, linestyle=ls, lw=2.0, color=color, label=label)
-        omega_L_ev = omega_L * HBAR / E_CHARGE
-        print(f"  B = {B:6.0f} T:  omega_L = {omega_L_ev*1e3:7.2f} meV,  "
-              f"omega_c = {omega_c_ev*1e3:7.2f} meV,  G(0) = {G[0]:.3f}")
+        omega_L_eV = omega_L * HBAR / E_CHARGE
+        print(f"  B = {B:6.0f} T:  omega_L = {omega_L_eV*1e3:7.2f} meV,  "
+              f"omega_c = {omega_c_eV*1e3:7.2f} meV,  G(0) = {G[0]:.3f}")
 
     # GBK/ZEST reference: same formula, omega_c = omega_p only (B=0)
-    g_zest_ref = sz_broad.gbk_zest_model(delta_omega_ev, Ne_m3, Te_ev, Z, n)
+    g_zest_ref = sz_broad.gbk_zest_model(delta_omega_eV, Ne_m3, Te_eV, Z, n)
     ax1.plot(w_red, g_zest_ref, linestyle=':', lw=2.0, color='#8e44ad',
              label=r'GBK/ZEST ($B=0$, $\omega_c = \omega_p$)')
     print(f"  GBK/ZEST ref B=0:  G(0) = {g_zest_ref[0]:.3f}  (omega_c = omega_p)")
 
     print(f"\n--- ZEST-equivalent G(dw) (Te = 5.0 eV, Ne = {Ne_m3:.1e} m^-3) ---")
-    g_gbk   = sz_broad.gbk_zest_model(delta_omega_ev, Ne_m3, Te_ev, Z, n)
-    g_lee   = sz_broad.lee_model(delta_omega_ev, Ne_m3, Te_ev, Z, n)
-    g_dufty = sz_broad.dufty_model(delta_omega_ev, Ne_m3, Te_ev, Z, n)
+    g_gbk   = sz_broad.gbk_zest_model(delta_omega_eV, Ne_m3, Te_eV, Z, n)
+    g_lee   = sz_broad.lee_model(delta_omega_eV, Ne_m3, Te_eV, Z, n)
+    g_dufty = sz_broad.dufty_model(delta_omega_eV, Ne_m3, Te_eV, Z, n)
 
     ax2.plot(w_red, g_dufty, label='Dufty RPA', lw=1.5)
     ax2.plot(w_red, g_lee,   label='Lee',        lw=1.5, ls='--')

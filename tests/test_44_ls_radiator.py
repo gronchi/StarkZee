@@ -10,9 +10,9 @@ from starkzee.ls_radiator import (
 from starkzee.radiator import build_basis, build_hamiltonian, natural_decay_rates
 from starkzee.radiators import HydrogenicTransition
 from starkzee.static_profile import calculate_static_profile
-from starkzee.utils import G_S, energy_ev_to_wavenumber_cm
+from starkzee.utils import G_S, energy_eV_to_wavenumber_cm
 
-EV_TO_CM = float(energy_ev_to_wavenumber_cm(1.0))
+EV_TO_CM = float(energy_eV_to_wavenumber_cm(1.0))
 
 
 # ---------------------------------------------------------------- Zeeman operator
@@ -57,7 +57,7 @@ def hydrogen_terms(n, Z=1):
     return terms
 
 
-def hydrogen_ls_radiator(n_u, n_l, B, electron_widths, Z=1, reference_energy_ev=None):
+def hydrogen_ls_radiator(n_u, n_l, B, electron_widths, Z=1, reference_energy_eV=None):
     """The hydrogenic radiator's physics as LS terms: same isotope (default), radial lengths in a_mu."""
     from starkzee.utils import emitter_mass_amu, reduced_mass_factor
     up, lo = hydrogen_terms(n_u, Z), hydrogen_terms(n_l, Z)
@@ -74,23 +74,23 @@ def hydrogen_ls_radiator(n_u, n_l, B, electron_widths, Z=1, reference_energy_ev=
                 couplings[(up[lu].label, lo[ll].label)] = one_electron_reduced(lu, lu, ll, ll, 0, r)
     # mass_amu gives g_L = 1 - m_e/M and the Doppler mass of the hydrogenic radiator
     return LSTransition(up, lo, couplings, B, mass_amu=emitter_mass_amu(Z), g_s=G_S, emitter_charge=Z - 1,
-                        electron_widths_ev=electron_widths, reference_energy_ev=reference_energy_ev)
+                        electron_widths_eV=electron_widths, reference_energy_eV=reference_energy_eV)
 
 
-PLASMA = dict(Ne_m3=1e20, Te_ev=5.0, num_f=5, num_mu=3, frequency_dependent_width=False)
+PLASMA = dict(Ne_m3=1e20, Te_eV=5.0, num_f=5, num_mu=3, frequency_dependent_width=False)
 
 
 @pytest.mark.parametrize("B,Ti", [(2.0, None), (0.5, 2.0), (6.0, None)])
 def test_hydrogen_balmer_alpha_from_ls_terms_equals_hydrogenic(B, Ti):
     hyd = HydrogenicTransition(3, 2, 1, B, quadratic_zeeman=False, use_empirical_data=False)
-    widths = tuple(float(w) for w in hyd.electron_widths(0.0, PLASMA["Ne_m3"], PLASMA["Te_ev"], B, "pppb"))
+    widths = tuple(float(w) for w in hyd.electron_widths(0.0, PLASMA["Ne_m3"], PLASMA["Te_eV"], B, "pppb"))
     # same Doppler/detuning reference (the hydrogenic one is the gross-structure energy)
-    ls = hydrogen_ls_radiator(3, 2, B, widths, reference_energy_ev=hyd.E0_physical)
+    ls = hydrogen_ls_radiator(3, 2, B, widths, reference_energy_eV=hyd.E0_physical)
     grid = np.linspace(1.8885, 1.8910, 401)
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
-        ref = calculate_static_profile(3, 2, 1, B, energies_ev=grid, radiator=hyd, Ti_ev=Ti, **PLASMA)
-        got = calculate_static_profile(3, 2, 1, B, energies_ev=grid, radiator=ls, Ti_ev=Ti, **PLASMA)
+        ref = calculate_static_profile(3, 2, 1, B, energies_eV=grid, radiator=hyd, Ti_eV=Ti, **PLASMA)
+        got = calculate_static_profile(3, 2, 1, B, energies_eV=grid, radiator=ls, Ti_eV=Ti, **PLASMA)
     for a, b in zip(ref, got):
         np.testing.assert_allclose(b, a, rtol=0, atol=1e-9 * np.max(np.abs(a)))
 
@@ -98,5 +98,5 @@ def test_hydrogen_balmer_alpha_from_ls_terms_equals_hydrogenic(B, Ti):
 def test_operator_options_are_not_available_yet():
     ls = hydrogen_ls_radiator(3, 2, 1.0, (1e-5, 1e-5))
     with pytest.raises(NotImplementedError):
-        calculate_static_profile(3, 2, 1, 1.0, Ne_m3=1e20, Te_ev=5.0, energies_ev=np.linspace(1.888, 1.890, 11),
+        calculate_static_profile(3, 2, 1, 1.0, Ne_m3=1e20, Te_eV=5.0, energies_eV=np.linspace(1.888, 1.890, 11),
                                  num_f=2, num_mu=1, radiator=ls, electron_operator=True)

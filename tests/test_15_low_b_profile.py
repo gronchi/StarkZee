@@ -43,8 +43,8 @@ def total_profile(n_u, n_l, Z, B, Ne, Te, detuning_range=0.05, npts=200,
     E0 = transition_energy(n_u, n_l, Z)
     energies = E0 + np.linspace(-detuning_range, detuning_range, npts)
     pi, sp, sm = calculate_static_profile(
-        n_u=n_u, n_l=n_l, Z=Z, B=B, Ne_m3=Ne, Te_ev=Te,
-        energies_ev=energies, num_f=num_f, num_mu=num_mu,
+        n_u=n_u, n_l=n_l, Z=Z, B=B, Ne_m3=Ne, Te_eV=Te,
+        energies_eV=energies, num_f=num_f, num_mu=num_mu,
         use_screening=True, quadratic_zeeman=False, fine_structure=True,
         frequency_dependent_width=False
     )
@@ -160,8 +160,8 @@ def test_larmor_vs_plasma_frequency_low_B():
     # At these conditions Larmor should exceed plasma frequency
     # (omega_L ≈ 2.6e12 rad/s vs omega_p ≈ 5.6e10 rad/s)
     # broadening width at B=0 vs B=15T should differ
-    w_B0  = electron_impact_width(0.0, Ne_m3, Te_ev=10.0, B=0.0,  Z=1, n=2)
-    w_B15 = electron_impact_width(0.0, Ne_m3, Te_ev=10.0, B=B_low, Z=1, n=2)
+    w_B0  = electron_impact_width(0.0, Ne_m3, Te_eV=10.0, B=0.0,  Z=1, n=2)
+    w_B15 = electron_impact_width(0.0, Ne_m3, Te_eV=10.0, B=B_low, Z=1, n=2)
 
     # Both should be finite and positive
     assert w_B0  > 0, f"Broadening at B=0 is zero: {w_B0}"
@@ -184,14 +184,14 @@ def test_static_vs_ffm_low_B():
     energies = E0 + np.linspace(-0.05, 0.05, 150)
 
     pi_s, sp_s, sm_s = calculate_static_profile(
-        n_u=n_u, n_l=n_l, Z=Z, B=B, Ne_m3=Ne, Te_ev=Te,
-        energies_ev=energies, num_f=15, num_mu=6,
+        n_u=n_u, n_l=n_l, Z=Z, B=B, Ne_m3=Ne, Te_eV=Te,
+        energies_eV=energies, num_f=15, num_mu=6,
         fine_structure=True, quadratic_zeeman=False,
         frequency_dependent_width=False
     )
     pi_f, sp_f, sm_f = calculate_ffm_profile(
-        n_u=n_u, n_l=n_l, Z=Z, B=B, Ne_m3=Ne, Te_ev=Te, Ti_ev=Ti,
-        A_ion=1, energies_ev=energies, num_f=15, num_mu=6,
+        n_u=n_u, n_l=n_l, Z=Z, B=B, Ne_m3=Ne, Te_eV=Te, Ti_eV=Ti,
+        A_ion=1, energies_eV=energies, num_f=15, num_mu=6,
         fine_structure=True, quadratic_zeeman=False
     )
 

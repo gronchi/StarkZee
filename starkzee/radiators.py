@@ -27,14 +27,15 @@ from starkzee.broadening import (
     electron_impact_width_model,
 )
 from starkzee.collision import ppp_complex_sdts
+from starkzee.spectra import to_roman as _roman
 from starkzee.angular import spin_orbit_element
 from starkzee.radiator import (
     _uncoupled_dipole_matrices, build_basis, build_hamiltonian, einstein_a, natural_decay_rates,
 )
 from starkzee.utils import (
-    emitter_mass_amu, energy_ev_to_wavenumber_cm, mass_number, reduced_mass_factor, reduced_mass_rydberg_ev,
+    emitter_mass_amu, energy_eV_to_wavenumber_cm, mass_number, reduced_mass_factor, reduced_mass_rydberg_eV,
     resolve_atom,
-    wavenumber_cm_to_energy_ev,
+    wavenumber_cm_to_energy_eV,
 )
 
 
@@ -117,7 +118,7 @@ class HydrogenicTransition:
 
     Parameters follow :func:`~starkzee.static_profile.calculate_static_profile`.
     The Hamiltonians are in cm^-1 with ``use_empirical_data=True`` and in eV
-    otherwise; ``unit_to_ev`` converts eigenvalue differences to eV.
+    otherwise; ``unit_to_eV`` converts eigenvalue differences to eV.
     ``zeeman`` selects the treatment of the magnetic field (:func:`zeeman_treatment`):
     "exact" (default, intermediate field), "weak" or "strong".
     ``A`` is the mass number (default: the most abundant isotope of Z;
@@ -134,6 +135,7 @@ class HydrogenicTransition:
         if use_empirical_data:
             atom = resolve_atom(Z, A, atom)
         self.n_u, self.n_l, self.Z, self.A, self.atom = n_u, n_l, Z, A, atom
+        self.B = float(B)
         self.mass_amu = emitter_mass_amu(Z, A)
         self.default_emitter_charge = Z - 1
         a_mu = 1.0 / reduced_mass_factor(Z, A)                 # radial lengths in the reduced Bohr radius
@@ -159,18 +161,18 @@ class HydrogenicTransition:
         if use_empirical_data:
             # H is in cm^-1 (NIST levels, incl. Lamb shift); the Stark templates are in
             # eV/(V/m) and are scaled to cm^-1/(V/m). Centre on the mean level energy.
-            ev_to_cm = energy_ev_to_wavenumber_cm(1.0)
-            M_z_u, M_x_u = M_z_u * ev_to_cm, M_x_u * ev_to_cm
-            M_z_l, M_x_l = M_z_l * ev_to_cm, M_x_l * ev_to_cm
+            eV_to_cm = energy_eV_to_wavenumber_cm(1.0)
+            M_z_u, M_x_u = M_z_u * eV_to_cm, M_x_u * eV_to_cm
+            M_z_l, M_x_l = M_z_l * eV_to_cm, M_x_l * eV_to_cm
             E_u = H_u.diagonal().real.mean()
             E_l = H_l.diagonal().real.mean()
-            self.E0_line = float(wavenumber_cm_to_energy_ev(E_u - E_l))
-            self.unit_to_ev = float(wavenumber_cm_to_energy_ev(1.0))
+            self.E0_line = float(wavenumber_cm_to_energy_eV(E_u - E_l))
+            self.unit_to_eV = float(wavenumber_cm_to_energy_eV(1.0))
         else:
-            E_u = -(Z**2) * reduced_mass_rydberg_ev(Z, A) / (n_u**2)
-            E_l = -(Z**2) * reduced_mass_rydberg_ev(Z, A) / (n_l**2)
-            self.E0_line = (Z**2) * reduced_mass_rydberg_ev(Z, A) * (1.0/n_l**2 - 1.0/n_u**2)
-            self.unit_to_ev = 1.0
+            E_u = -(Z**2) * reduced_mass_rydberg_eV(Z, A) / (n_u**2)
+            E_l = -(Z**2) * reduced_mass_rydberg_eV(Z, A) / (n_l**2)
+            self.E0_line = (Z**2) * reduced_mass_rydberg_eV(Z, A) * (1.0/n_l**2 - 1.0/n_u**2)
+            self.unit_to_eV = 1.0
         # Remove the shell energies from the diagonal (norm ~1e-3 eV instead of ~eV).
         for H, E in ((H_u, E_u), (H_l, E_l)):
             for i in range(H.shape[0]):
@@ -180,8 +182,33 @@ class HydrogenicTransition:
         # Fixed physical line reference (Doppler width, electron detuning origin).
         self.E0_physical = line_reference_energy(n_u, n_l, Z, A, use_empirical_data, atom)
 
+    @classmethod
+    def from_spectrum(cls, spectrum, n_u, n_l, B, use_empirical_data=None, **options):
+        """Hydrogenic line of a one-electron spectrum named in either notation.
+
+        ``HydrogenicTransition.from_spectrum("C VI", 8, 7, B)`` is
+        ``HydrogenicTransition(8, 7, 6, B, use_empirical_data=False)``. ``"D I"`` and
+        ``"T I"`` fix the mass number; otherwise ``A`` defaults to the most abundant
+        isotope. ``use_empirical_data`` defaults to True for H, D and T (the
+        bundled measured levels) and to False otherwise. Further keywords go to the
+        constructor.
+        """
+        from starkzee.spectra import ISOTOPE_MASS_NUMBER, parse_spectrum
+        s = parse_spectrum(spectrum)
+        if s.electrons != 1:
+            raise ValueError(f"{s.name} has {s.electrons} bound electrons; a hydrogenic line needs the "
+                             f"one-electron ion {s.symbol} {_roman(s.Z)} ({s.symbol}{s.Z - 1}+). Use "
+                             "starkzee.single_valence for one valence electron outside closed shells.")
+        if s.symbol in ISOTOPE_MASS_NUMBER:
+            A = ISOTOPE_MASS_NUMBER[s.symbol]
+            if options.setdefault("A", A) != A:
+                raise ValueError(f"{s.name} fixes A = {A}, but A = {options['A']} was given")
+        if use_empirical_data is None:
+            use_empirical_data = s.Z == 1
+        return cls(n_u, n_l, s.Z, B, use_empirical_data=use_empirical_data, **options)
+
     # ---------------------------------------------------------------- natural width
-    def shell_natural_width_ev(self):
+    def shell_natural_width_eV(self):
         """Historical shell-averaged natural HWHM [eV] (natural_width_mode='shell_average')."""
         gamma_upper = sum(einstein_a(self.n_u, k, self.Z, self.A) for k in range(1, self.n_u))
         gamma_lower = (sum(einstein_a(self.n_l, k, self.Z, self.A) for k in range(1, self.n_l))
@@ -189,14 +216,14 @@ class HydrogenicTransition:
         return _HBAR * (gamma_upper + gamma_lower) / (2.0 * _E_CHARGE)
 
     # ---------------------------------------------------------------- electron broadening
-    def electron_widths(self, detuning_ev, Ne_m3, Te_ev, B, electron_model):
+    def electron_widths(self, detuning_eV, Ne_m3, Te_eV, B, electron_model):
         """Impact widths (upper, lower) [eV] at the detuning from the line reference.
 
         The lower contribution is 0 for n_l = 1 (no intra-shell dipole channel).
         """
-        w_u = electron_impact_width_model(detuning_ev, Ne_m3, Te_ev, B, self.Z, n=self.n_u,
+        w_u = electron_impact_width_model(detuning_eV, Ne_m3, Te_eV, B, self.Z, n=self.n_u,
                                           electron_model=electron_model)
-        w_l = (electron_impact_width_model(detuning_ev, Ne_m3, Te_ev, B, self.Z, n=self.n_l,
+        w_l = (electron_impact_width_model(detuning_eV, Ne_m3, Te_eV, B, self.Z, n=self.n_l,
                                            electron_model=electron_model)
                if self.n_l > 1 else 0.0)
         return w_u * self._r2_scale, w_l * self._r2_scale
@@ -208,9 +235,9 @@ class HydrogenicTransition:
                    if self.n_l > 1 else None)
         return scale_u, scale_l
 
-    def ppp_impact_coefficient(self, Ne_m3, Te_ev, B):
+    def ppp_impact_coefficient(self, Ne_m3, Te_eV, B):
         """Appendix-B impact coefficient of the full PPP collision operator."""
-        return electron_impact_collision_coefficient(Ne_m3, Te_ev, B, self.Z, n=self.n_u) * self._r2_scale
+        return electron_impact_collision_coefficient(Ne_m3, Te_eV, B, self.Z, n=self.n_u) * self._r2_scale
 
     def ppp_self_term_r2(self):
         """Mean intra-shell <r^2> of the self terms (upper + lower), for grid diagnostics."""

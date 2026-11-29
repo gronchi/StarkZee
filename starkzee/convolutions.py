@@ -30,7 +30,7 @@ def uniform_energy_grid(grid, resample=True):
 
 
 
-def calculate_doppler_width_ev(E0_ev, Ti_ev, A_emitter, Z=1, bound_electrons=1):
+def calculate_doppler_width_eV(E0_eV, Ti_eV, A_emitter, Z=1, bound_electrons=1):
     """Return the thermal Doppler 1/e half-width ΔE_D [eV].
 
     For a Maxwellian ion distribution at temperature T_i the emission line is
@@ -48,9 +48,9 @@ def calculate_doppler_width_ev(E0_ev, Ti_ev, A_emitter, Z=1, bound_electrons=1):
 
     Parameters
     ----------
-    E0_ev : float
+    E0_eV : float
         Line-center photon energy [eV].
-    Ti_ev : float
+    Ti_eV : float
         Ion temperature [eV].
     A_emitter : float
         Mass number of the emitting species (e.g. 1 for H, 2 for D, 12 for C).
@@ -75,8 +75,8 @@ def calculate_doppler_width_ev(E0_ev, Ti_ev, A_emitter, Z=1, bound_electrons=1):
     from starkzee.utils import emitter_mass_kg
     m_emitter = emitter_mass_kg(Z, A_emitter, bound_electrons)
     mc2 = m_emitter * (C_LIGHT**2) / E_CHARGE
-    v_th_over_c = np.sqrt(2.0 * Ti_ev / mc2)
-    delta_E_D = E0_ev * v_th_over_c
+    v_th_over_c = np.sqrt(2.0 * Ti_eV / mc2)
+    delta_E_D = E0_eV * v_th_over_c
     return delta_E_D
 
 
@@ -145,7 +145,7 @@ def convolve_fft(grid, profile, kernel):
     return convoluted_padded[pad_len:-pad_len]
 
 
-def apply_doppler_broadening(wavelengths_nm, profile, Ti_ev, species='H', lambda0_nm=None):
+def apply_doppler_broadening(wavelengths_nm, profile, Ti_eV, species='H', lambda0_nm=None):
     """Apply thermal Doppler broadening to a spectrum on a uniform wavelength grid.
 
     Constructs a Gaussian kernel with 1/e width
@@ -161,7 +161,7 @@ def apply_doppler_broadening(wavelengths_nm, profile, Ti_ev, species='H', lambda
         Uniform wavelength grid [nm].
     profile : ndarray, shape (N,)
         Input spectral profile (arbitrary units).
-    Ti_ev : float
+    Ti_eV : float
         Ion temperature [eV].
     species : str, optional
         Emitting species: ``'H'`` / ``'hydrogen'``, ``'D'`` / ``'deuterium'``,
@@ -187,13 +187,13 @@ def apply_doppler_broadening(wavelengths_nm, profile, Ti_ev, species='H', lambda
     """
     from starkzee.utils import emitter_mass_kg, species_to_ZA
     wavelengths_nm = np.asarray(wavelengths_nm, dtype=float)
-    if not np.isfinite(Ti_ev) or Ti_ev < 0:
-        raise ValueError("Ti_ev must be finite and nonnegative.")
-    if Ti_ev == 0:
+    if not np.isfinite(Ti_eV) or Ti_eV < 0:
+        raise ValueError("Ti_eV must be finite and nonnegative.")
+    if Ti_eV == 0:
         return np.array(profile, dtype=float, copy=True)
     Z, A = species_to_ZA(species)
-    mc2_ev = emitter_mass_kg(Z, A) * (C_LIGHT ** 2) / E_CHARGE
-    v_th_over_c = np.sqrt(2.0 * Ti_ev / mc2_ev)
+    mc2_eV = emitter_mass_kg(Z, A) * (C_LIGHT ** 2) / E_CHARGE
+    v_th_over_c = np.sqrt(2.0 * Ti_eV / mc2_eV)
 
     lambda0_nm = np.mean(wavelengths_nm) if lambda0_nm is None else lambda0_nm
     w_doppler_nm = lambda0_nm * v_th_over_c

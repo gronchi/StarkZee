@@ -12,20 +12,20 @@ import warnings
 
 import numpy as np
 
-from starkzee.he_i import forbidden_component_energy_ev, he_i_4471
-from starkzee.static_profile import calculate_static_profile
+from starkzee.he_i import forbidden_component_energy_eV, he_i_4471
+from starkzee.static_profile import radiator_static_profile
 
 HC_EV_A = 12398.419843320026          # hc [eV Angstrom]
 
 warnings.simplefilter("ignore", UserWarning)
 B, Te, Ti = 2.0, 5.0, 2.0
 radiator = he_i_4471(B)
-E_a, E_f = radiator.line_energy_ev, forbidden_component_energy_ev()
+E_a, E_f = radiator.line_energy_eV, forbidden_component_energy_eV()
 grid = np.linspace(E_a - 3e-3, E_a + 4e-3, 1401)
 profiles = {}
 for ne in (1e20, 1e21, 3e21):
-    pi, sp, sm = calculate_static_profile(4, 2, 1, B, ne, Te, grid, num_f=16, num_mu=6,
-                                          radiator=radiator, Ti_ev=Ti)   # Doppler mass from the radiator
+    pi, sp, sm = radiator_static_profile(radiator, ne, Te, grid, num_f=16, num_mu=6,
+                                         Ti_eV=Ti)   # Doppler mass from the radiator
     profiles[ne] = pi + 0.5 * (sp + sm)                  # observed perpendicular to B
     print(f"n_e = {ne:.0e} m^-3: peak {profiles[ne].max():.3e} /eV")
 

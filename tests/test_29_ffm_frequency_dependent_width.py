@@ -7,8 +7,8 @@ import starkzee.ffm as ffm
 
 def _kwargs():
     return dict(
-        n_u=3, n_l=2, Z=1, B=1.0, Ne_m3=1e22, Te_ev=2.0,
-        Ti_ev=1.0, A_ion=1.0, energies_ev=np.linspace(1.86, 1.92, 80),
+        n_u=3, n_l=2, Z=1, B=1.0, Ne_m3=1e22, Te_eV=2.0,
+        Ti_eV=1.0, A_ion=1.0, energies_eV=np.linspace(1.86, 1.92, 80),
         num_f=3, num_mu=2, apply_doppler=False,
         microfield_model='holtsmark',
     )
@@ -47,7 +47,7 @@ def test_sdt_frequency_dependent_width_uses_sdt_detunings(monkeypatch):
 
 def test_sdt_width_vector_matches_full_inversion():
     kwargs = _kwargs()
-    kwargs.update(energies_ev=np.linspace(1.88, 1.90, 30), num_f=2, num_mu=2,
+    kwargs.update(energies_eV=np.linspace(1.88, 1.90, 30), num_f=2, num_mu=2,
                   sdt_frequency_dependent_width=True)
     analytical = ffm.calculate_ffm_profile(**kwargs, numerical_inversion=False)
     numerical = ffm.calculate_ffm_profile(**kwargs, numerical_inversion=True)

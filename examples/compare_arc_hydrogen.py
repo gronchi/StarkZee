@@ -40,7 +40,7 @@ from starkzee.atomic import (  # noqa: E402
     radial_dipole,
     reduced_hydrogenic_dipole_j,
 )
-from starkzee.utils import reduced_mass_rydberg_ev  # noqa: E402
+from starkzee.utils import reduced_mass_rydberg_eV  # noqa: E402
 
 
 # label, n_u, l_u, j_u, n_l, l_l, j_l
@@ -88,9 +88,9 @@ def _load_arc_hydrogen(arc_repo: Path):
     return arc, arc.Hydrogen
 
 
-def _starkzee_gross_energy_ev(n_u: int, n_l: int) -> float:
+def _starkzee_gross_energy_eV(n_u: int, n_l: int) -> float:
     """Reduced-mass hydrogen gross-structure photon energy."""
-    return reduced_mass_rydberg_ev(Z=1, A=1) * (
+    return reduced_mass_rydberg_eV(Z=1, A=1) * (
         1.0 / n_l**2 - 1.0 / n_u**2
     )
 
@@ -99,7 +99,7 @@ def calculate_comparison(hydrogen) -> list[dict[str, float | str]]:
     """Calculate matched field-free quantities with both packages."""
     rows = []
     for label, n_u, l_u, j_u, n_l, l_l, j_l in TRANSITIONS:
-        arc_energy_ev = abs(
+        arc_energy_eV = abs(
             hydrogen.getEnergy(n_u, l_u, j_u)
             - hydrogen.getEnergy(n_l, l_l, j_l)
         )
@@ -118,7 +118,7 @@ def calculate_comparison(hydrogen) -> list[dict[str, float | str]]:
             n_u, l_u, j_u, n_l, l_l, j_l, temperature=0.0
         )
 
-        starkzee_energy_ev = _starkzee_gross_energy_ev(n_u, n_l)
+        starkzee_energy_eV = _starkzee_gross_energy_eV(n_u, n_l)
         starkzee_radial_a0 = abs(radial_dipole(n_u, l_u, n_l, l_l))
         starkzee_reduced_j_a0 = abs(
             reduced_hydrogenic_dipole_j(
@@ -128,15 +128,15 @@ def calculate_comparison(hydrogen) -> list[dict[str, float | str]]:
         # For a J-resolved upper level, divide the squared reduced matrix
         # element by its 2*j_u+1 magnetic-sublevel degeneracy.
         starkzee_rate_s = einstein_a_from_strength(
-            starkzee_energy_ev,
+            starkzee_energy_eV,
             starkzee_reduced_j_a0**2 / (2.0 * j_u + 1.0),
         )
 
         rows.append(
             {
                 "label": label,
-                "arc_energy_ev": arc_energy_ev,
-                "starkzee_energy_ev": starkzee_energy_ev,
+                "arc_energy_eV": arc_energy_eV,
+                "starkzee_energy_eV": starkzee_energy_eV,
                 "arc_radial_a0": arc_radial_a0,
                 "starkzee_radial_a0": starkzee_radial_a0,
                 "arc_reduced_j_a0": arc_reduced_j_a0,
@@ -164,7 +164,7 @@ def print_comparison(rows, arc_version: str) -> None:
     for row in rows:
         print(
             f"{row['label']:30s} "
-            f"{row['starkzee_energy_ev']:11.7f} {row['arc_energy_ev']:11.7f} "
+            f"{row['starkzee_energy_eV']:11.7f} {row['arc_energy_eV']:11.7f} "
             f"{row['starkzee_radial_a0']:9.5f} {row['arc_radial_a0']:9.5f} "
             f"{row['starkzee_reduced_j_a0']:9.5f} "
             f"{row['arc_reduced_j_a0']:9.5f} "
@@ -180,8 +180,8 @@ def print_comparison(rows, arc_version: str) -> None:
     print("-" * 86)
     for row in rows:
         energy_ppm = 1.0e6 * (
-            row["starkzee_energy_ev"] - row["arc_energy_ev"]
-        ) / row["arc_energy_ev"]
+            row["starkzee_energy_eV"] - row["arc_energy_eV"]
+        ) / row["arc_energy_eV"]
         radial_percent = _relative_percent(
             row["starkzee_radial_a0"], row["arc_radial_a0"]
         )
@@ -204,8 +204,8 @@ def plot_comparison(rows, output: Path, show: bool) -> None:
     energy_ppm = np.array(
         [
             1.0e6
-            * (row["starkzee_energy_ev"] - row["arc_energy_ev"])
-            / row["arc_energy_ev"]
+            * (row["starkzee_energy_eV"] - row["arc_energy_eV"])
+            / row["arc_energy_eV"]
             for row in rows
         ]
     )

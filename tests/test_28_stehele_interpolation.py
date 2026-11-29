@@ -49,15 +49,15 @@ def test_log_log_grid_reproduces_nodes_and_holtsmark_wing():
 def test_halpha_has_no_linear_interpolation_shelf():
     center_nm = 656.279
     wavelength_nm = np.linspace(center_nm - 1.5, center_nm + 1.5, 6001)
-    temperature_ev = 5000.0 / 11604.518121550082
+    temperature_eV = 5000.0 / 11604.518121550082
     profile = stehle(
         wavelength_nm,
         3,
         2,
         0.0,
         1.0e19,
-        temperature_ev,
-        temperature_ev,
+        temperature_eV,
+        temperature_eV,
         species='H',
     )
     profile /= np.max(profile)
@@ -71,9 +71,9 @@ def test_halpha_has_no_linear_interpolation_shelf():
 def test_log_log_is_default_and_fintrp_remains_available():
     center_nm = 656.279
     wavelength_nm = np.linspace(center_nm - 1.5, center_nm + 1.5, 1001)
-    temperature_ev = 5000.0 / 11604.518121550082
+    temperature_eV = 5000.0 / 11604.518121550082
     arguments = (
-        wavelength_nm, 3, 2, 0.0, 1.0e19, temperature_ev, temperature_ev
+        wavelength_nm, 3, 2, 0.0, 1.0e19, temperature_eV, temperature_eV
     )
 
     default = stehle(*arguments, species='H')
@@ -86,12 +86,12 @@ def test_log_log_is_default_and_fintrp_remains_available():
 
 def test_unknown_interpolation_is_rejected():
     wavelength_nm = np.linspace(655.0, 657.0, 101)
-    temperature_ev = 5000.0 / 11604.518121550082
+    temperature_eV = 5000.0 / 11604.518121550082
 
     with pytest.raises(ValueError, match="interpolation"):
         stehle(
             wavelength_nm, 3, 2, 0.0, 1.0e19,
-            temperature_ev, temperature_ev, interpolation='linear',
+            temperature_eV, temperature_eV, interpolation='linear',
         )
 
 
@@ -252,8 +252,8 @@ def test_padded_density_coordinate_uses_only_active_nodes():
 
 def test_stehle_is_grid_reversal_invariant_and_zero_ti_is_supported():
     wavelength_nm = np.linspace(655.0, 657.5, 801)
-    temperature_ev = 5000.0 / 11604.518121550082
-    arguments = (3, 2, 0.0, 1.0e19, temperature_ev, 0.0)
+    temperature_eV = 5000.0 / 11604.518121550082
+    arguments = (3, 2, 0.0, 1.0e19, temperature_eV, 0.0)
 
     increasing = stehle(wavelength_nm, *arguments, species='H')
     decreasing = stehle(wavelength_nm[::-1], *arguments, species='H')
@@ -270,20 +270,20 @@ def test_stehle_is_grid_reversal_invariant_and_zero_ti_is_supported():
     ],
 )
 def test_stehle_rejects_invalid_wavelength_grids(wavelength_nm, message):
-    temperature_ev = 5000.0 / 11604.518121550082
+    temperature_eV = 5000.0 / 11604.518121550082
     with pytest.raises(ValueError, match=message):
         stehle(
             wavelength_nm, 3, 2, 0.0, 1.0e19,
-            temperature_ev, temperature_ev,
+            temperature_eV, temperature_eV,
         )
 
 
 def test_stehle_rejects_transition_absent_from_table():
     wavelength_nm = np.linspace(655.0, 657.0, 101)
-    temperature_ev = 5000.0 / 11604.518121550082
+    temperature_eV = 5000.0 / 11604.518121550082
 
     with pytest.raises(ValueError, match='not in the bundled table'):
         stehle(
             wavelength_nm, 5, 4, 0.0, 1.0e19,
-            temperature_ev, temperature_ev,
+            temperature_eV, temperature_eV,
         )

@@ -52,7 +52,7 @@ def test_radiator_structure(data):
     assert shell(data, 5) == ["5s 2S", "5p 2P", "5d 2D", "5f 2F", "5g 2G"]
     assert len(r.states[0]) == 2 * sum(2 * l + 1 for l in range(5)) == 50
     assert len(r.states[1]) == 2 * sum(2 * l + 1 for l in range(4)) == 32
-    assert air_wavelength_A(r.line_energy_ev * 8065.543937) == pytest.approx(2529.98, abs=0.02)
+    assert air_wavelength_A(r.line_energy_eV * 8065.543937) == pytest.approx(2529.98, abs=0.02)
     assert r.default_emitter_charge == 3 and r.collision_Z == 4
     assert r.collision_n == pytest.approx(5, abs=1e-3) and r.collision_n_lower == pytest.approx(4, abs=1e-3)
     # every Delta l = 1 pair inside each shell and between the shells
@@ -61,12 +61,12 @@ def test_radiator_structure(data):
 
 def test_profile_is_normalized_and_broadened():
     r = c_iv_5_4(0.0)
-    E0 = r.line_energy_ev
+    E0 = r.line_energy_eV
     grid = np.linspace(E0 - 0.06, E0 + 0.06, 1201)
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
         pi, sp, sm = calculate_static_profile(5, 4, 4, 0.0, 2e24, 10.0, grid, num_f=12, num_mu=4,
-                                              radiator=r, Ti_ev=10.0, electron_operator=True)
+                                              radiator=r, Ti_eV=10.0, electron_operator=True)
     tot = pi + 0.5 * (sp + sm)
     above = grid[tot >= tot.max() / 2]
     fwhm = above.max() - above.min()
@@ -85,7 +85,7 @@ def test_li_like_5_4_line_and_structure(ion, Zc, lam, medium):
     d = load_single_valence(ion)
     assert d["core_charge"] == Zc and d["ion_charge"] == Zc - 1
     r = single_valence_transition(d, 5, 4, 0.0)
-    sigma = r.line_energy_ev * 8065.543937
+    sigma = r.line_energy_eV * 8065.543937
     got = air_wavelength_A(sigma) if medium == "air" else 1e8 / sigma
     assert got == pytest.approx(lam, abs=0.02)
     assert len(r.states[0]) == 50 and len(r.states[1]) == 32
@@ -105,7 +105,7 @@ def test_li_like_quantum_defects_and_widths_decrease_with_core_charge():
     widths = []
     for make, Z in ((c_iv_5_4, 4), (n_v_5_4, 5), (o_vi_5_4, 6)):
         r = make(0.0)
-        E0 = r.line_energy_ev
+        E0 = r.line_energy_eV
         grid = np.linspace(E0 - 0.06, E0 + 0.06, 1201)
         with warnings.catch_warnings():
             warnings.simplefilter("ignore")

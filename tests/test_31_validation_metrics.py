@@ -21,14 +21,14 @@ def test_metrics_are_reversal_invariant():
     forward = profile_metrics(grid, _profiles(grid))
     reverse = profile_metrics(grid[::-1], _profiles(grid)[..., ::-1])
     assert forward == reverse
-    assert forward["centroid_ev"] == pytest.approx(2.0, abs=1e-14)
+    assert forward["centroid_eV"] == pytest.approx(2.0, abs=1e-14)
 
 
 def test_identical_profiles_have_zero_comparison_error():
     grid = np.linspace(1.5, 2.5, 501)
     comparison = compare_profiles(grid, _profiles(grid), grid, _profiles(grid))
     assert comparison["area_relative_error"] == pytest.approx(0.0, abs=1e-15)
-    assert comparison["centroid_delta_ev"] == pytest.approx(0.0, abs=1e-15)
+    assert comparison["centroid_delta_eV"] == pytest.approx(0.0, abs=1e-15)
     assert comparison["shape_l1_relative_on_overlap"] == pytest.approx(0.0, abs=1e-15)
     assert comparison["shape_linf_relative_on_overlap"] == pytest.approx(0.0, abs=1e-15)
     assert comparison["reference_overlap_fraction"] == pytest.approx(1.0)
@@ -39,9 +39,9 @@ def test_selected_core_and_wing_intensities_are_reported():
     samples = np.array([1.8, 2.0, 2.2])
     comparison = compare_profiles(
         grid, _profiles(grid), grid, 1.1 * _profiles(grid),
-        sample_energies_ev=samples)
+        sample_energies_eV=samples)
 
-    assert [item["energy_ev"] for item in comparison["sampled_intensities"]] == (
+    assert [item["energy_eV"] for item in comparison["sampled_intensities"]] == (
         pytest.approx(samples)
     )
     for item in comparison["sampled_intensities"]:
@@ -55,11 +55,11 @@ def test_sampled_intensities_are_reversal_invariant():
     grid = np.linspace(1.5, 2.5, 501)
     forward = compare_profiles(
         grid, _profiles(grid), grid, _profiles(grid),
-        sample_energies_ev=[1.8, 2.0, 2.2])
+        sample_energies_eV=[1.8, 2.0, 2.2])
     reverse = compare_profiles(
         grid[::-1], _profiles(grid)[:, ::-1],
         grid[::-1], _profiles(grid)[:, ::-1],
-        sample_energies_ev=[1.8, 2.0, 2.2])
+        sample_energies_eV=[1.8, 2.0, 2.2])
 
     assert reverse["sampled_intensities"] == forward["sampled_intensities"]
 
@@ -71,7 +71,7 @@ def test_sampled_intensities_must_lie_in_overlap():
         compare_profiles(
             reference_grid, _profiles(reference_grid),
             candidate_grid, _profiles(candidate_grid),
-            sample_energies_ev=[1.7, 2.0])
+            sample_energies_eV=[1.7, 2.0])
 
 
 def test_different_grid_is_interpolated_and_window_loss_is_reported():

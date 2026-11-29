@@ -54,29 +54,47 @@ def species_to_ZA(species):
     Parameters
     ----------
     species : str
-        Species identifier, case-insensitive.  Accepted values:
-        ``'H'`` / ``'hydrogen'``, ``'D'`` / ``'deuterium'``,
-        ``'T'`` / ``'tritium'``.
+        ``'hydrogen'``, ``'deuterium'``, ``'tritium'``, or an element or spectrum
+        in either notation of :func:`~starkzee.spectra.parse_spectrum`
+        (``'D'``, ``'D I'``, ``'He II'``, ``'C5+'``). The ionization stage does not
+        enter (Z, A).
 
     Returns
     -------
     Z : int
         Nuclear charge number.
     A : int
-        Atomic mass number (most abundant isotope).
+        Mass number: 1, 2, 3 for H, D, T, otherwise the most abundant isotope.
 
     Raises
     ------
     ValueError
-        If *species* is not in the lookup table.
+        Unknown element, or no default isotope for it.
     """
     key = species.strip().lower()
-    if key not in _SPECIES_TABLE:
-        raise ValueError(
-            f"Unknown species '{species}'. "
-            f"Supported: {sorted({k.upper() for k in _SPECIES_TABLE if len(k) <= 2})}."
-        )
-    return _SPECIES_TABLE[key]
+    if key in _SPECIES_TABLE:
+        return _SPECIES_TABLE[key]
+    from starkzee.spectra import ISOTOPE_MASS_NUMBER, parse_spectrum
+    spectrum = parse_spectrum(species)
+    A = ISOTOPE_MASS_NUMBER.get(spectrum.symbol, 1 if spectrum.symbol == "H" else None)
+    return spectrum.Z, mass_number(spectrum.Z, A)
+
+
+def hydrogen_like_species(species):
+    """Return (Z, A) of a species that must be a hydrogen-like (one-electron) emitter.
+
+    ``'H'``, ``'D'``, ``'T'`` and the full names are the neutral atoms; a spectrum
+    name must have one bound electron (``'He II'``, ``'C VI'``, ``'C5+'``).
+    """
+    from starkzee.spectra import Spectrum, parse_spectrum
+    Z, A = species_to_ZA(species)
+    if species.strip().lower() not in _SPECIES_TABLE:
+        s = parse_spectrum(species)
+        if s.electrons != 1:
+            h_like = Spectrum(s.symbol, s.Z, s.Z - 1)
+            raise ValueError(f"species={species!r} is {s.name} with {s.electrons} bound electrons; the "
+                             f"hydrogen-like ion is {h_like.name} ({s.symbol}{s.Z - 1}+)")
+    return Z, A
 
 
 def mass_number(Z, A=None):
@@ -167,7 +185,7 @@ def resolve_atom(Z, A=None, atom=None):
     return atom
 
 
-def reduced_mass_rydberg_ev(Z, A=None):
+def reduced_mass_rydberg_eV(Z, A=None):
     """Return the reduced-mass Rydberg energy R_inf mu / m_e [eV] for the isotope (Z, A).
 
     A defaults to the most abundant isotope of Z (see :func:`nuclear_mass_kg`).
@@ -175,7 +193,7 @@ def reduced_mass_rydberg_ev(Z, A=None):
     return RYDBERG_EV * reduced_mass_factor(Z, A)
 
 
-def temp_ev_to_joules(t_ev):
+def temp_eV_to_joules(t_eV):
     """Convert a thermal energy from eV to Joules.
 
     Uses the exact SI definition e = 1.602176634e-19 C so that
@@ -183,7 +201,7 @@ def temp_ev_to_joules(t_ev):
 
     Parameters
     ----------
-    t_ev : float or array-like
+    t_eV : float or array-like
         Energy in electronvolts [eV].
 
     Returns
@@ -191,17 +209,17 @@ def temp_ev_to_joules(t_ev):
     float or ndarray
         Energy in Joules [J].
     """
-    return t_ev * _c.e
+    return t_eV * _c.e
 
 
-def temp_ev_to_kelvin(t_ev):
+def temp_eV_to_kelvin(t_eV):
     """Convert a thermal energy from eV to the equivalent temperature in Kelvin.
 
     Uses k_B T = e × T_eV, so T [K] = e / k_B × T_eV.
 
     Parameters
     ----------
-    t_ev : float or array-like
+    t_eV : float or array-like
         Thermal energy in electronvolts [eV].
 
     Returns
@@ -209,17 +227,17 @@ def temp_ev_to_kelvin(t_ev):
     float or ndarray
         Equivalent temperature in Kelvin [K].
     """
-    return t_ev * _c.e / _c.k
+    return t_eV * _c.e / _c.k
 
 
-def energy_ev_to_wavelength_nm(energy_ev):
+def energy_eV_to_wavelength_nm(energy_eV):
     """Convert photon energy in eV to vacuum wavelength in nm.
 
     Uses the relation E = hc / λ, giving λ [nm] = hc [eV·nm] / E [eV].
 
     Parameters
     ----------
-    energy_ev : float or array-like
+    energy_eV : float or array-like
         Photon energy [eV]. Zero-valued elements are mapped elementwise to zero
         wavelength rather than triggering a division-by-zero error.
 
@@ -234,11 +252,11 @@ def energy_ev_to_wavelength_nm(energy_ev):
     hc = 2π ħ c ≈ 1239.842 eV·nm.  The code derives this from CODATA values
     of ħ and c so there is no hardcoded conversion constant.
     """
-    h_ev_s = _c.hbar * 2.0 * np.pi / _c.e
-    energy = np.asarray(energy_ev, dtype=float)
+    h_eV_s = _c.hbar * 2.0 * np.pi / _c.e
+    energy = np.asarray(energy_eV, dtype=float)
     zero = energy == 0.0
-    wl = np.where(zero, 0.0, (h_ev_s * _c.c * 1e9) / np.where(zero, 1.0, energy))
-    if np.ndim(energy_ev) == 0:
+    wl = np.where(zero, 0.0, (h_eV_s * _c.c * 1e9) / np.where(zero, 1.0, energy))
+    if np.ndim(energy_eV) == 0:
         return float(wl)
     return wl
 
@@ -282,7 +300,7 @@ def vacuum_to_air_wavelength_nm(wavelength_vac_nm):
     return float(out) if out.ndim == 0 else out
 
 
-def wavelength_nm_to_energy_ev(wavelength_nm):
+def wavelength_nm_to_energy_eV(wavelength_nm):
     """Convert vacuum wavelength in nm to photon energy in eV.
 
     Uses E = hc / λ.
@@ -298,11 +316,11 @@ def wavelength_nm_to_energy_ev(wavelength_nm):
         Photon energy [eV].  For an increasing wavelength array the returned
         energies are in *decreasing* order.
     """
-    h_ev_s = _c.hbar * 2.0 * np.pi / _c.e
-    return (h_ev_s * _c.c) / (wavelength_nm * 1e-9)
+    h_eV_s = _c.hbar * 2.0 * np.pi / _c.e
+    return (h_eV_s * _c.c) / (wavelength_nm * 1e-9)
 
 
-def frequency_thz_to_energy_ev(frequency_thz):
+def frequency_thz_to_energy_eV(frequency_thz):
     """Convert photon frequency in THz to energy in eV.
 
     Uses E = h·f.
@@ -317,18 +335,18 @@ def frequency_thz_to_energy_ev(frequency_thz):
     float or ndarray
         Photon energy [eV].
     """
-    h_ev_s = _c.h / _c.e
-    return h_ev_s * np.asarray(frequency_thz) * 1e12
+    h_eV_s = _c.h / _c.e
+    return h_eV_s * np.asarray(frequency_thz) * 1e12
 
 
-def energy_ev_to_frequency_thz(energy_ev):
+def energy_eV_to_frequency_thz(energy_eV):
     """Convert photon energy in eV to frequency in THz.
 
     Uses f = E / h.
 
     Parameters
     ----------
-    energy_ev : float or array-like
+    energy_eV : float or array-like
         Photon energy [eV].
 
     Returns
@@ -336,11 +354,11 @@ def energy_ev_to_frequency_thz(energy_ev):
     float or ndarray
         Photon frequency [THz].
     """
-    h_ev_s = _c.h / _c.e
-    return np.asarray(energy_ev) / h_ev_s / 1e12
+    h_eV_s = _c.h / _c.e
+    return np.asarray(energy_eV) / h_eV_s / 1e12
 
 
-def wavenumber_cm_to_energy_ev(wavenumber_cm):
+def wavenumber_cm_to_energy_eV(wavenumber_cm):
     """Convert photon wavenumber in cm⁻¹ to energy in eV.
 
     Uses E = hc·ν̃.
@@ -355,18 +373,18 @@ def wavenumber_cm_to_energy_ev(wavenumber_cm):
     float or ndarray
         Photon energy [eV].
     """
-    hc_ev_cm = _c.h * _c.c / _c.e * 100.0   # eV·cm
-    return hc_ev_cm * np.asarray(wavenumber_cm)
+    hc_eV_cm = _c.h * _c.c / _c.e * 100.0   # eV·cm
+    return hc_eV_cm * np.asarray(wavenumber_cm)
 
 
-def energy_ev_to_wavenumber_cm(energy_ev):
+def energy_eV_to_wavenumber_cm(energy_eV):
     """Convert photon energy in eV to wavenumber in cm⁻¹.
 
     Uses ν̃ = E / (hc).
 
     Parameters
     ----------
-    energy_ev : float or array-like
+    energy_eV : float or array-like
         Photon energy [eV].
 
     Returns
@@ -374,5 +392,5 @@ def energy_ev_to_wavenumber_cm(energy_ev):
     float or ndarray
         Photon wavenumber [cm⁻¹].
     """
-    hc_ev_cm = _c.h * _c.c / _c.e * 100.0
-    return np.asarray(energy_ev) / hc_ev_cm
+    hc_eV_cm = _c.h * _c.c / _c.e * 100.0
+    return np.asarray(energy_eV) / hc_eV_cm

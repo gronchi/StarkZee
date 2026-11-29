@@ -8,10 +8,10 @@ from starkzee.ffm import calculate_ion_fluctuation_rate
 from starkzee.microfield import microfield_quadrature
 
 
-def _rate_from_mass(ne_m3, ti_ev, charge, mass_kg, speed_factor):
+def _rate_from_mass(ne_m3, ti_eV, charge, mass_kg, speed_factor):
     ion_density = ne_m3 / charge
     sphere_radius = (3.0 / (4.0 * np.pi * ion_density)) ** (1.0 / 3.0)
-    speed = np.sqrt(speed_factor * ti_ev * e / mass_kg)
+    speed = np.sqrt(speed_factor * ti_eV * e / mass_kg)
     return speed / sphere_radius * hbar / e
 
 
@@ -47,7 +47,7 @@ def test_ppp_rate_requires_explicit_emitter_mass():
 
 def test_emitter_charge_derives_charged_microfield_selector():
     common = dict(
-        Ne_m3=1e23, Te_ev=10.0, Ti_ev=10.0, num_points=20,
+        Ne_m3=1e23, Te_eV=10.0, Ti_eV=10.0, num_points=20,
         max_beta=5.0, microfield_model='potekhin')
     inferred = microfield_quadrature(**common, emitter_charge=17.0)
     explicit = microfield_quadrature(**common, charged=True)
@@ -57,7 +57,7 @@ def test_emitter_charge_derives_charged_microfield_selector():
 
 def test_current_potekhin_fit_uses_charge_status_not_magnitude():
     common = dict(
-        Ne_m3=1e23, Te_ev=10.0, Ti_ev=10.0, num_points=20,
+        Ne_m3=1e23, Te_eV=10.0, Ti_eV=10.0, num_points=20,
         max_beta=5.0, microfield_model='potekhin')
     singly_charged = microfield_quadrature(**common, emitter_charge=1.0)
     ar17 = microfield_quadrature(**common, emitter_charge=17.0)

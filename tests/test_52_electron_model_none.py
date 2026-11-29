@@ -32,7 +32,7 @@ def test_ion_only_profile_keeps_the_area_and_is_narrower(radiator):
         nnz, E0, r = (3, 2, 1), 1.8887, None
     else:
         r = he_i_4471(0.0)
-        nnz, E0 = (4, 2, 1), r.line_energy_ev
+        nnz, E0 = (4, 2, 1), r.line_energy_eV
     grid = np.linspace(E0 - 0.02, E0 + 0.02, 8001)
     ions = sum(_profile(*nnz, 0.0, 1e21, 5.0, grid, num_f=20, radiator=r, apply_doppler=False,
                         electron_model="none"))
@@ -45,7 +45,7 @@ def test_ion_only_profile_keeps_the_area_and_is_narrower(radiator):
 
 def test_none_works_with_the_operator_flag_and_doppler():
     grid = np.linspace(1.8867, 1.8907, 801)
-    a = _profile(3, 2, 1, 1.0, 1e20, 5.0, grid, num_f=8, Ti_ev=2.0, electron_model="none")
-    b = _profile(3, 2, 1, 1.0, 1e20, 5.0, grid, num_f=8, Ti_ev=2.0, electron_model="none", electron_operator=True)
+    a = _profile(3, 2, 1, 1.0, 1e20, 5.0, grid, num_f=8, Ti_eV=2.0, electron_model="none")
+    b = _profile(3, 2, 1, 1.0, 1e20, 5.0, grid, num_f=8, Ti_eV=2.0, electron_model="none", electron_operator=True)
     for x, y in zip(a, b):
         assert np.array_equal(x, y)               # the operator flag has nothing to scale

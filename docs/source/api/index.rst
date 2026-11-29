@@ -17,6 +17,8 @@ API reference
    coulomb_approximation
    level_collision
    ion_lines
+   spectra
+   ls_lines
    angular
    multishell
    microfield
@@ -67,6 +69,10 @@ Module overview
      - Electron-impact operator for non-degenerate levels
    * - :mod:`starkzee.single_valence`, :mod:`starkzee.he_i`
      - Ready-made radiators: Li-like n = 5 → 4 lines, He I 447.1 nm
+   * - :mod:`starkzee.spectra`, :mod:`starkzee.nist`
+     - Spectrum names (``"C IV"`` or ``"C3+"``); NIST ASD levels, single-valence tables and LS line entries
+   * - :mod:`starkzee.ls_lines`
+     - LS-multiplet line entries (the JSON / dict format of zeemanpb) as radiators
    * - :mod:`starkzee.angular`
      - Angular algebra: Wigner 3-j/6-j symbols (pywigxjpf when installed, Racah sums otherwise), dipole, sin²θ and L·S elements
    * - :mod:`starkzee.multishell`

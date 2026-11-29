@@ -33,7 +33,8 @@ from scipy.constants import physical_constants as _pc
 from starkzee.coulomb_approximation import coulomb_r2, effective_n
 from starkzee.ls_radiator import ActiveElectron, LSTerm, LSTransition, one_electron_r2_reduced, reduced_element
 from starkzee.radiator import radial_r2_element
-from starkzee.utils import core_mass_factors, vacuum_to_air_wavelength_nm, wavenumber_cm_to_energy_ev
+from starkzee.spectra import parse_spectrum, to_roman
+from starkzee.utils import core_mass_factors, vacuum_to_air_wavelength_nm, wavenumber_cm_to_energy_eV
 
 _DATA_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data")
 _A0 = _pc["Bohr radius"][0]
@@ -42,15 +43,55 @@ _L_LETTER = "SPDFGHIKLMNOQ"
 _RATE = (2 * np.pi * 100 * _C) ** 3 * _E**2 * _A0**2 / (3 * np.pi * _EPS0 * _HBAR * _C**3)
 
 
-def load_single_valence(name_or_path):
-    """Level table of a one-valence-electron ion: a bundled name (e.g. ``"c_iv"``) or a JSON path.
+def bundled_single_valence():
+    """Spectrum names of the bundled level tables (``["C IV", "N V", "O VI"]``)."""
+    names = []
+    for f in sorted(os.listdir(_DATA_DIR)):
+        stem = f[:-len("_nist.json")] if f.endswith("_nist.json") else None
+        if stem and stem.count("_") == 1:
+            try:
+                names.append(parse_spectrum(stem.replace("_", " ")).name)
+            except ValueError:
+                continue
+    return names
 
-    Returns a dict with ``terms`` and ``electrons`` (by label), ``limit_cm``,
-    ``mass_amu``, ``core_charge``, ``ion_charge`` and the raw ``transitions``.
+
+def _bundled_path(spectrum):
+    s = parse_spectrum(spectrum)
+    return os.path.join(_DATA_DIR, f"{s.symbol.lower()}_{to_roman(s.charge + 1).lower()}_nist.json")
+
+
+def load_single_valence(name_or_path):
+    """Level table of a one-valence-electron ion.
+
+    Parameters
+    ----------
+    name_or_path : str
+        A bundled spectrum in either notation (``"C IV"``, ``"C3+"``; the file stem
+        ``"c_iv"`` also works) or the path of a JSON table. For other ions see
+        :func:`starkzee.nist.nist_single_valence`, which builds the table from NIST ASD.
+
+    Returns
+    -------
+    dict
+        ``terms`` and ``electrons`` (by label), ``limit_cm``, ``mass_amu``,
+        ``core_charge``, ``ion_charge`` and the raw ``transitions``.
     """
-    path = name_or_path if name_or_path.endswith(".json") else os.path.join(_DATA_DIR, f"{name_or_path}_nist.json")
+    if str(name_or_path).endswith(".json"):
+        path = name_or_path
+    else:
+        path = _bundled_path(str(name_or_path).replace("_", " "))
+        if not os.path.exists(path):
+            raise ValueError(f"no bundled level table for {parse_spectrum(str(name_or_path).replace('_', ' ')).name}"
+                             f" (bundled: {', '.join(bundled_single_valence())}); build one from NIST ASD with "
+                             "starkzee.nist.nist_single_valence")
     with open(path, encoding="utf-8") as f:
         raw = json.load(f)
+    return single_valence_table(raw)
+
+
+def single_valence_table(raw):
+    """Table for :func:`single_valence_transition` from a raw level table (the JSON format of the bundled files)."""
     limit = raw["ionization_limit_cm"]["value"]
     terms, electrons = {}, {}
     for label, t in raw["terms"].items():
@@ -124,6 +165,21 @@ def total_rate(data, label, radial="coulomb"):
                if abs(E[k].l - E[label].l) == 1 and data["terms"][k].mean_energy_cm < data["terms"][label].mean_energy_cm)
 
 
+def _check_complete_shell(data, n):
+    """Refuse a radiating shell without every l < n and both J of each l > 0 (its basis would be truncated)."""
+    E, T = data["electrons"], data["terms"]
+    have = {E[k].l: T[k] for k in shell(data, n)}
+    missing = [f"{n}{_L_LETTER[l].lower()}" for l in range(n) if l not in have]
+    one_j = [f"{n}{_L_LETTER[l].lower()} J = {Fraction(l + 0.5 if l - 0.5 in t.energies_cm else l - 0.5)}"
+             for l, t in have.items() if l > 0 and len(t.energies_cm) < 2]
+    if missing or one_j:
+        what = ", ".join(([f"terms {', '.join(missing)}"] if missing else []) +
+                         ([f"levels {', '.join(one_j)}"] if one_j else []))
+        raise ValueError(f"shell n = {n} of {data.get('ion') or 'the table'} is incomplete (no energies for "
+                         f"{what}); add them to the level table, e.g. from a hydrogenic or core-polarization "
+                         "estimate")
+
+
 def _dl1_pairs(a_labels, b_labels, data):
     E = data["electrons"]
     return [(a, b) for a in a_labels for b in b_labels if abs(E[a].l - E[b].l) == 1]
@@ -134,13 +190,17 @@ def single_valence_transition(data, n_upper, n_lower, B, radial="coulomb", natur
                               **radiator_options):
     """LSTransition for the n_upper -> n_lower line of a one-valence-electron ion.
 
-    ``data`` is a table from :func:`load_single_valence` (or a bundled name).
+    ``data`` is a table from :func:`load_single_valence` or
+    :func:`starkzee.nist.nist_single_valence`, or a bundled spectrum name
+    (``"C IV"``, ``"C3+"``).
     ``diamagnetic`` adds the quadratic Zeeman term inside both shells (default).
     Further keyword arguments go to :class:`~starkzee.ls_radiator.LSTransition`.
-    The radiator gets ``line_energy_ev`` (centroid of the strongest, largest-l
+    The radiator gets ``line_energy_eV`` (centroid of the strongest, largest-l
     component), ``couplings`` and ``ion_data`` (the table).
     """
     d = load_single_valence(data) if isinstance(data, str) else data
+    for n in (n_upper, n_lower):
+        _check_complete_shell(d, n)
     up, lo = shell(d, n_upper), shell(d, n_lower)
     up_p = [k for n in upper_perturber_shells for k in shell(d, n)]
     lo_p = [k for n in lower_perturber_shells for k in shell(d, n)]
@@ -162,8 +222,8 @@ def single_valence_transition(data, n_upper, n_lower, B, radial="coulomb", natur
     # strongest component: largest l of the lower shell, fed from l + 1 of the upper shell
     feed = next(k for k in reversed(up) if d["electrons"][k].l == d["electrons"][top_l].l + 1) \
         if any(d["electrons"][k].l == d["electrons"][top_l].l + 1 for k in up) else top_u
-    line_ev = float(wavenumber_cm_to_energy_ev(T[feed].mean_energy_cm - T[top_l].mean_energy_cm))
-    options = dict(mass_amu=d["mass_amu"], emitter_charge=d["ion_charge"], reference_energy_ev=line_ev,
+    line_eV = float(wavenumber_cm_to_energy_eV(T[feed].mean_energy_cm - T[top_l].mean_energy_cm))
+    options = dict(mass_amu=d["mass_amu"], emitter_charge=d["ion_charge"], reference_energy_eV=line_eV,
                    collision_n=effective_n(T[top_u].mean_energy_cm, d["limit_cm"], d["core_charge"], d["mass_amu"]),
                    collision_n_lower=effective_n(T[top_l].mean_energy_cm, d["limit_cm"], d["core_charge"],
                                                  d["mass_amu"]),
@@ -174,7 +234,7 @@ def single_valence_transition(data, n_upper, n_lower, B, radial="coulomb", natur
     radiator = LSTransition([term(k) for k in up], [term(k) for k in lo], couplings, B,
                             upper_perturbers=[term(k) for k in up_p], lower_perturbers=[term(k) for k in lo_p],
                             **options)
-    radiator.line_energy_ev = line_ev
+    radiator.line_energy_eV = line_eV
     radiator.couplings = couplings
     radiator.ion_data = d
     return radiator

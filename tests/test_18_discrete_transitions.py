@@ -18,7 +18,7 @@ sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")
 
 from starkzee.static_profile import discrete_transitions
 from starkzee.radiator import line_strength
-from starkzee.utils import reduced_mass_rydberg_ev, BOHR_MAGNETON_EV_T
+from starkzee.utils import reduced_mass_rydberg_eV, BOHR_MAGNETON_EV_T
 
 
 def relerr(got, ref):
@@ -30,9 +30,9 @@ def relerr(got, ref):
 def test_return_structure():
     """Must return a dict with the five required arrays of equal length."""
     tr = discrete_transitions(n_u=2, n_l=1, Z=1, B=1.0)
-    for key in ('energy_ev', 'q', 'strength', 'upper_idx', 'lower_idx'):
+    for key in ('energy_eV', 'delta_m', 'strength', 'upper_idx', 'lower_idx'):
         assert key in tr, f"Missing key '{key}'"
-    n = len(tr['energy_ev'])
+    n = len(tr['energy_eV'])
     for key in tr:
         assert len(tr[key]) == n, f"Array '{key}' has wrong length"
     assert n > 0, "No transitions returned"
@@ -72,8 +72,8 @@ def test_centroid_at_zero_field(n_u, n_l, Z):
     """Intensity-weighted centroid must equal the Bohr energy at B=0, F=0."""
     tr = discrete_transitions(n_u=n_u, n_l=n_l, Z=Z, B=0.0, Fz=0.0, Fx=0.0,
                                fine_structure=False, use_empirical_data=False)
-    E0 = (Z**2) * reduced_mass_rydberg_ev(Z) * (1.0/n_l**2 - 1.0/n_u**2)
-    centroid = np.sum(tr['energy_ev'] * tr['strength']) / np.sum(tr['strength'])
+    E0 = (Z**2) * reduced_mass_rydberg_eV(Z) * (1.0/n_l**2 - 1.0/n_u**2)
+    centroid = np.sum(tr['energy_eV'] * tr['strength']) / np.sum(tr['strength'])
     assert relerr(centroid, E0) < 1e-8, (
         f"n={n_u}→{n_l},Z={Z}: centroid={centroid:.8f} eV, E0={E0:.8f} eV"
     )
@@ -89,11 +89,11 @@ def test_zeeman_sigma_split_at_large_B():
 
     def centroid(mask):
         w = tr['strength'][mask]
-        return np.sum(tr['energy_ev'][mask] * w) / np.sum(w)
+        return np.sum(tr['energy_eV'][mask] * w) / np.sum(w)
 
-    E_pi = centroid(tr['q'] == 0)
-    E_sp = centroid(tr['q'] == -1)   # code's q=-1 is σ+
-    E_sm = centroid(tr['q'] ==  1)   # code's q=+1 is σ−
+    E_pi = centroid(tr['delta_m'] == 0)
+    E_sp = centroid(tr['delta_m'] == 1)    # σ+
+    E_sm = centroid(tr['delta_m'] == -1)   # σ−
 
     expected_shift = BOHR_MAGNETON_EV_T * B  # ≈ 2.89 meV at 50T
     assert abs(E_sp - E_pi) > 0.5 * expected_shift, (
@@ -104,6 +104,26 @@ def test_zeeman_sigma_split_at_large_B():
     )
     # Sigma components should be on opposite sides of pi
     assert (E_sp - E_pi) * (E_sm - E_pi) < 0, "σ+ and σ− not on opposite sides of π"
+    # delta_m = m_u - m_l = +1 (σ+) is blue-shifted at B > 0, by about +μ_B B
+    assert E_sp > E_pi > E_sm
+    assert E_sp - E_pi == pytest.approx(expected_shift, rel=1e-2)
+
+
+def test_delta_m_matches_upper_minus_lower_m():
+    """delta_m equals m_u - m_l (m = m_l + m_s, conserved for B along z without E)."""
+    from starkzee.radiator import build_basis
+    from starkzee.static_profile import solve_starkzee
+    n_u, n_l, B = 3, 2, 1.7
+    options = dict(quadratic_zeeman=False, fine_structure=True, A=1)
+    tr = discrete_transitions(n_u=n_u, n_l=n_l, Z=1, B=B, use_empirical_data=False, **options)
+    _, vu = solve_starkzee(n_u, 1, B, 0.0, 0.0, **options)
+    _, vl = solve_starkzee(n_l, 1, B, 0.0, 0.0, **options)
+    m_u = np.array([s.ml + s.ms for s in build_basis(n_u)])
+    m_l = np.array([s.ml + s.ms for s in build_basis(n_l)])
+    mu = m_u @ np.abs(vu) ** 2                      # <m> of each upper eigenstate
+    ml = m_l @ np.abs(vl) ** 2
+    dm = mu[tr['upper_idx']] - ml[tr['lower_idx']]
+    np.testing.assert_allclose(dm, tr['delta_m'], atol=1e-9)
 
 
 # ── 5. Energies sorted ascending ────────────────────────────────────────────
@@ -112,7 +132,7 @@ def test_zeeman_sigma_split_at_large_B():
 def test_energies_sorted(B, Fz):
     """Returned energies must be in non-decreasing order."""
     tr = discrete_transitions(n_u=3, n_l=2, Z=1, B=B, Fz=Fz)
-    diffs = np.diff(tr['energy_ev'])
+    diffs = np.diff(tr['energy_eV'])
     assert np.all(diffs >= -1e-15), (
         f"B={B}T, Fz={Fz}: energies not sorted, min diff={diffs.min():.3e}"
     )
@@ -126,7 +146,7 @@ def test_min_strength_filter():
     s_max = tr_all['strength'].max()
     tr_filtered = discrete_transitions(n_u=3, n_l=2, Z=1, B=5.0,
                                         min_strength=0.01 * s_max)
-    assert len(tr_filtered['energy_ev']) < len(tr_all['energy_ev']), (
+    assert len(tr_filtered['energy_eV']) < len(tr_all['energy_eV']), (
         "min_strength filter had no effect"
     )
     assert np.all(tr_filtered['strength'] >= 0.01 * s_max)
@@ -141,8 +161,8 @@ def test_stark_breaks_degeneracy():
     tr_F  = discrete_transitions(n_u=2, n_l=1, Z=1, B=0.0,
                                    Fz=1e8, fine_structure=False)
 
-    spread_B0 = tr_B0['energy_ev'].max() - tr_B0['energy_ev'].min()
-    spread_F  = tr_F['energy_ev'].max()  - tr_F['energy_ev'].min()
+    spread_B0 = tr_B0['energy_eV'].max() - tr_B0['energy_eV'].min()
+    spread_F  = tr_F['energy_eV'].max()  - tr_F['energy_eV'].min()
     assert spread_F > spread_B0 + 1e-6, (
         f"Stark field did not split transitions: "
         f"spread(F=0)={spread_B0:.3e}, spread(F≠0)={spread_F:.3e}"
@@ -155,7 +175,7 @@ def test_stark_breaks_degeneracy():
 def test_energies_positive(n_u, n_l):
     """All transition energies must be positive (upper shell higher than lower)."""
     tr = discrete_transitions(n_u=n_u, n_l=n_l, Z=1, B=1.0)
-    assert np.all(tr['energy_ev'] > 0), (
+    assert np.all(tr['energy_eV'] > 0), (
         f"n={n_u}→{n_l}: found non-positive transition energy "
-        f"min={tr['energy_ev'].min():.6e} eV"
+        f"min={tr['energy_eV'].min():.6e} eV"
     )

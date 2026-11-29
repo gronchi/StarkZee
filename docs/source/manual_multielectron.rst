@@ -46,21 +46,24 @@ Build the radiator once per magnetic field and pass it to a solver:
 
     import numpy as np
     from starkzee.he_i import he_i_4471
-    from starkzee.static_profile import calculate_static_profile
-    from starkzee.ffm import calculate_ffm_profile
+    from starkzee.static_profile import radiator_static_profile
+    from starkzee.ffm import radiator_ffm_profile
 
-    B = 2.0
-    radiator = he_i_4471(B)                  # He I 447.1 nm, n = 4 triplet manifold
-    E0 = radiator.line_energy_ev
+    radiator = he_i_4471(2.0)                # He I 447.1 nm, n = 4 triplet manifold, B = 2 T
+    E0 = radiator.line_energy_eV
     grid = np.linspace(E0 - 3e-3, E0 + 4e-3, 1401)
 
     # quasi-static ions
-    pi, sp, sm = calculate_static_profile(4, 2, 1, B, 1e21, 5.0, grid,
-                                          radiator=radiator, Ti_ev=2.0)
+    pi, sp, sm = radiator_static_profile(radiator, 1e21, 5.0, grid, Ti_eV=2.0)
 
-    # ion dynamics (FFM); n_u, n_l and Z may be None
-    pi, sp, sm = calculate_ffm_profile(None, None, None, B, 1e21, 5.0, 2.0, None, grid,
-                                       radiator=radiator, electron_operator=True)
+    # ion dynamics (FFM)
+    pi, sp, sm = radiator_ffm_profile(radiator, 1e21, 5.0, 2.0, grid, electron_operator=True)
+
+:func:`~starkzee.static_profile.radiator_static_profile` and
+:func:`~starkzee.ffm.radiator_ffm_profile` are
+:func:`~starkzee.static_profile.calculate_static_profile` and
+:func:`~starkzee.ffm.calculate_ffm_profile` with ``radiator=``, with the field
+taken from the radiator.
 
 With a radiator:
 
@@ -74,13 +77,20 @@ In the FFM, ``A_ion`` defaults to the radiator mass. The perturbing ions are
 set by ``Z_bar`` and ``A_perturber``, which defaults to protons.
 
 The B field is fixed when the radiator is built, so build a new radiator for
-each field. The solver's ``B`` argument still sets the field-dependent parts of
-the electron-impact cutoff, so pass the same value to both.
+each field. The ``B`` argument of ``calculate_static_profile`` and
+``calculate_ffm_profile`` sets the field-dependent parts of the electron-impact
+cutoff; it must equal the radiator's ``B`` (they raise otherwise), and the
+``radiator_*`` functions take it from the radiator.
+
+A radiator without natural decay rates and electron broadening (e.g. from a line
+entry, below) has components of zero Lorentzian width. The static solver then
+needs ``frequency_dependent_width=False`` with ``Ti_eV`` (a Doppler profile per
+component), or electron widths given to the radiator.
 
 Building a radiator
 -------------------
 
-There are three ways to build one, from the most ready-made to the most general.
+The entry points, from the most ready-made to the most general:
 
 .. list-table::
    :header-rows: 1
@@ -102,7 +112,12 @@ There are three ways to build one, from the most ready-made to the most general.
        :func:`~starkzee.single_valence.single_valence_transition`
      - Li-like n = 5 → 4 lines from NIST levels, or any
        :math:`n_u \to n_l` line of a one-valence-electron ion from a level
-       table (``data/<ion>_nist.json``).
+       table (``data/<ion>_nist.json``, or
+       :func:`~starkzee.nist.nist_single_valence` for any ion from NIST ASD).
+   * - :func:`~starkzee.ls_lines.ls_line`
+     - One LS multiplet in the line format of zeemanpb (a dict, a JSON line
+       file or :func:`~starkzee.nist.nist_line`); no Stark-mixing partner terms,
+       relative strengths.
    * - :class:`~starkzee.ls_radiator.LSTransition`
      - Any line between two sets of LS terms. You give the J-level energies
        of each term and the signed reduced E1 elements between terms.
@@ -111,7 +126,7 @@ There are three ways to build one, from the most ready-made to the most general.
        :class:`~starkzee.level_data.LevelData`, e.g. read from FAC or RCG
        output. No LS labels are needed.
 
-The ready-made radiators also set ``line_energy_ev``, the centroid of the
+The ready-made radiators also set ``line_energy_eV``, the centroid of the
 strongest component, which is convenient for placing the energy grid.
 
 An LS radiator from terms
@@ -146,7 +161,7 @@ energies, using the Coulomb approximation or hydrogenic radial integrals:
                             emitter_charge=5, collision_n=2, collision_Z=6)
 
 ``collision_n`` turns on the generalized electron-impact operator (see below).
-Without it the line has only the constant widths ``electron_widths_ev``.
+Without it the line has only the constant widths ``electron_widths_eV``.
 
 A J-level radiator from atomic-structure data
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~

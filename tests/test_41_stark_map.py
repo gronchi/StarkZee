@@ -14,10 +14,10 @@ def test_parallel_map_uses_target_mj_sector_and_normalized_highlights():
     )
 
     assert result.mj == 0.5
-    assert result.energies_ev.shape == (2, 8)
-    assert result.highlights.shape == result.energies_ev.shape
+    assert result.energies_eV.shape == (2, 8)
+    assert result.highlights.shape == result.energies_eV.shape
     np.testing.assert_allclose(result.highlights.sum(axis=1), 1.0, atol=2e-15)
-    assert np.all(np.isfinite(result.dominant_target_energy_ev))
+    assert np.all(np.isfinite(result.dominant_target_energy_eV))
 
 
 def test_zero_field_spectrum_is_rotation_invariant_without_mj_restriction():
@@ -26,7 +26,7 @@ def test_zero_field_spectrum_is_rotation_invariant_without_mj_restriction():
     perpendicular = stark_map.compute([2.0e6], angle_deg=90.0)
 
     np.testing.assert_allclose(
-        parallel.energies_ev, perpendicular.energies_ev,
+        parallel.energies_eV, perpendicular.energies_eV,
         rtol=0.0, atol=2e-13,
     )
 
@@ -49,9 +49,9 @@ def test_shifted_energy_units_and_reference():
     result = StarkMap(shells=(2,), Z=1, A=1).compute(
         [0.0], target_state=(2, 1, 1.5, 0.5)
     )
-    energy_ev = result.shifted_energies(unit="eV")
+    energy_eV = result.shifted_energies(unit="eV")
     energy_mev = result.shifted_energies(unit="meV")
-    np.testing.assert_allclose(energy_mev, 1.0e3 * energy_ev)
+    np.testing.assert_allclose(energy_mev, 1.0e3 * energy_eV)
 
     with pytest.raises(ValueError, match="unit"):
         result.shifted_energies(unit="joule")

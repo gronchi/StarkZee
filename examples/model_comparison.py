@@ -20,7 +20,7 @@ import numpy as np
 import matplotlib.pyplot as plt
 
 from starkzee.line_profile import LineProfile
-from starkzee.convolutions import calculate_doppler_width_ev
+from starkzee.convolutions import calculate_doppler_width_eV
 import starkzee.models as models
 
 
@@ -29,17 +29,17 @@ def _make_figure(n_u):
     n_l             = 2         # Balmer transition
     species        = 'D'       # emitting species: 'H', 'D', or 'T'
     Ne_m3          = 1e20      # electron density          [m⁻³]
-    Te_ev          = 1       # electron temperature      [eV]  → Stark width
-    Ti_ev          = 1       # ion temperature           [eV]  → Doppler width
+    Te_eV          = 1       # electron temperature      [eV]  → Stark width
+    Ti_eV          = 1       # ion temperature           [eV]  → Doppler width
     B              = 3.0       # magnetic field            [T]
-    view_angle_deg = 90.0      # observation angle to B    [deg]
+    theta_deg = 90.0      # observation angle to B    [deg]
     # ──────────────────────────────────────────────────────────────────────────
 
     # Line center and adaptive grid width
-    lp = LineProfile(n_u=n_u, n_l=n_l, B=B, Ne_m3=Ne_m3, Te_ev=Te_ev, Ti_ev=Ti_ev,
-                     species=species, view_angle_deg=view_angle_deg)
+    lp = LineProfile(n_u=n_u, n_l=n_l, B=B, Ne_m3=Ne_m3, Te_eV=Te_eV, Ti_eV=Ti_eV,
+                     species=species, theta_deg=theta_deg)
 
-    delta_E_D        = calculate_doppler_width_ev(lp.E0, Ti_ev, A_emitter=1)
+    delta_E_D        = calculate_doppler_width_eV(lp.E0, Ti_eV, A_emitter=1)
     delta_lambda_D_nm = lp.E0_wavelength_nm * delta_E_D / lp.E0
     half_width_nm    = max(2.1, 4.0 * delta_lambda_D_nm)
 
@@ -58,8 +58,8 @@ def _make_figure(n_u):
     # plasma parameters; Doppler broadening is applied internally by the FFM
     # solver (apply_doppler=True default), so both curves are directly
     # comparable.
-    lp_ffm = LineProfile(n_u=n_u, n_l=n_l, B=B, Ne_m3=Ne_m3, Te_ev=Te_ev, Ti_ev=Ti_ev,
-                         species=species, view_angle_deg=view_angle_deg)
+    lp_ffm = LineProfile(n_u=n_u, n_l=n_l, B=B, Ne_m3=Ne_m3, Te_eV=Te_eV, Ti_eV=Ti_eV,
+                         species=species, theta_deg=theta_deg)
     t0 = time.time()
     lp_ffm.compute_ffm_profile(wl_sz_nm, grid_type='wavelength_nm', sdt_bin_tol=1e-5, use_empirical_data=True, atom=species)
     print(f'starkzee (ffm): {time.time() - t0:.3g} sec')
@@ -83,8 +83,8 @@ def _make_figure(n_u):
     fig.suptitle(
         f'{line_name} ($n={n_u}\\to2$)\n'
         f'$n_e = {Ne_m3:.2g}$ m$^{{-3}}$,  '
-        f'$T_i = {Ti_ev:.3g}$ eV,  $T_e = {Te_ev:.3g}$ eV\n'
-        f'$B = {B:.3g}$ T,  $\\theta = {view_angle_deg:.3g}$°'
+        f'$T_i = {Ti_eV:.3g}$ eV,  $T_e = {Te_eV:.3g}$ eV\n'
+        f'$B = {B:.3g}$ T,  $\\theta = {theta_deg:.3g}$°'
     )
 
     # ── comparison models ─────────────────────────────────────────────
@@ -100,8 +100,8 @@ def _make_figure(n_u):
         try:
             t0 = time.time()
             profile = func(
-                wl_cmp_nm, n_u, n_l, B, Ne_m3, Te_ev, Ti_ev,
-                view_angle_deg=view_angle_deg, species=species,
+                wl_cmp_nm, n_u, n_l, B, Ne_m3, Te_eV, Ti_eV,
+                theta_deg=theta_deg, species=species,
             )
             print(f'{name}: {time.time() - t0:.3g} sec')
             profile_norm = profile / profile.max()

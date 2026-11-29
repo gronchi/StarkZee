@@ -345,7 +345,7 @@ Because the field-free Hamiltonian is degenerate (the Dirac formula makes :math:
 
 The Zeeman terms (:math:`\mu_B B (g_L m_l + g_s m_s)` and the diamagnetic correction) are converted from eV to cm\ :math:`^{-1}` and added on top of :math:`H_0^{\mathrm{emp}}`. Since the tabulated values are absolute level energies (ground state at :math:`0`), transition wavenumbers follow directly as differences :math:`E_u - E_l` and reproduce the selected level differences, not automatically an observed intensity-weighted centroid.
 
-**Result reference.** The analytic ``E0`` is retained for comparison. ``reference_energy_ev`` is the fixed zero-field shell-trace reference used for empirical broadening and result detunings. The field-dependent eigensolver shift reconstructs eigenvalues only. ``E0_empirical`` remains a separate coarse shell-table comparison value and is cleared after analytic recomputation. Neither shell reference is an observed intensity centroid.
+**Result reference.** The analytic ``E0`` is retained for comparison. ``reference_energy_eV`` is the fixed zero-field shell-trace reference used for empirical broadening and result detunings. The field-dependent eigensolver shift reconstructs eigenvalues only. ``E0_empirical`` remains a separate coarse shell-table comparison value and is cleared after analytic recomputation. Neither shell reference is an observed intensity centroid.
 
 .. _`sec:full_hamiltonian`:
 
@@ -1106,11 +1106,11 @@ Static profile path (``calculate_static_profile``)
 When ion temperature is supplied and Doppler is enabled, constant-width components use direct Voigt kernels. Frequency-dependent kernels are Gaussian-convolved on a uniform energy work grid and interpolated back to the requested monotonic coordinates. No width or diagonal-operator request is discarded. Resolve the intrinsic kernels and enlarge the window to check convergence.
 
 The same internal behavior is reached through ``LineProfile.compute_profile``
-because the wrapper forwards its stored ``Ti_ev`` to the static solver.  As an
-alternative, leave ``Ti_ev`` unset during the static calculation and apply the
+because the wrapper forwards its stored ``Ti_eV`` to the static solver.  As an
+alternative, leave ``Ti_eV`` unset during the static calculation and apply the
 standalone wavelength-space helper afterward:
 
-- ``apply_doppler_broadening(wavelengths_nm, profile, Ti_ev, species='H')``
+- ``apply_doppler_broadening(wavelengths_nm, profile, Ti_eV, species='H')``
   — convolves with a Gaussian kernel of width :math:`\Delta\lambda_D`.
 
 - ``apply_instrument_broadening(wavelengths_nm, profile, fwhm_nm)``

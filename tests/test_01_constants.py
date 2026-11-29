@@ -16,7 +16,7 @@ from scipy.constants import (
 )
 from starkzee.utils import (
     A0, RYDBERG_EV, BOHR_MAGNETON_EV_T,
-    energy_ev_to_wavelength_nm, wavelength_nm_to_energy_ev,
+    energy_eV_to_wavelength_nm, wavelength_nm_to_energy_eV,
 )
 
 
@@ -60,8 +60,8 @@ def test_bohr_magneton_eV_T():
 
 def test_hc_product():
     """hc = 1239.84193... eV·nm — the standard photon energy conversion."""
-    h_ev_s = HBAR * 2.0 * np.pi / E_CHARGE
-    hc_eV_nm = h_ev_s * C_LIGHT * 1e9
+    h_eV_s = HBAR * 2.0 * np.pi / E_CHARGE
+    hc_eV_nm = h_eV_s * C_LIGHT * 1e9
     assert relerr(hc_eV_nm, 1239.84193) < 1e-5, f"hc = {hc_eV_nm} eV·nm"
 
 
@@ -82,7 +82,7 @@ def test_H_lyman_alpha_energy():
 def test_H_lyman_alpha_wavelength():
     """H Lyman-α wavelength = 121.567 nm (vacuum)."""
     E_lya_H = (3.0 / 4.0) * RYDBERG_EV
-    lam = energy_ev_to_wavelength_nm(E_lya_H)
+    lam = energy_eV_to_wavelength_nm(E_lya_H)
     assert relerr(lam, 121.567) < 1e-3, f"H Ly-α λ = {lam} nm"
 
 def test_CVI_lyman_alpha_energy():
@@ -93,7 +93,7 @@ def test_CVI_lyman_alpha_energy():
 def test_CVI_lyman_alpha_wavelength():
     """C VI Lyman-α: ~3.375 nm."""
     E0 = (3.0 / 4.0) * 36.0 * RYDBERG_EV
-    lam = energy_ev_to_wavelength_nm(E0)
+    lam = energy_eV_to_wavelength_nm(E0)
     assert relerr(lam, 3.375) < 1e-3, f"C VI Ly-α λ = {lam} nm"
 
 # NOTE: test_CIV_n5_n4_energy removed — C IV is lithium-like (3 electrons),
@@ -106,7 +106,7 @@ def test_CVI_lyman_alpha_wavelength():
 def test_energy_wavelength_roundtrip():
     """energy -> wavelength -> energy roundtrip must be exact."""
     E_in = np.array([1.0, 5.0, 100.0, 367.354])
-    lam = energy_ev_to_wavelength_nm(E_in)
-    E_out = wavelength_nm_to_energy_ev(lam)
+    lam = energy_eV_to_wavelength_nm(E_in)
+    E_out = wavelength_nm_to_energy_eV(lam)
     np.testing.assert_allclose(E_out, E_in, rtol=1e-10,
                                err_msg="energy↔wavelength roundtrip failed")

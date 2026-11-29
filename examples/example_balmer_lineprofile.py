@@ -3,7 +3,7 @@
 Balmer series (Hα – Hε) at DIII-D-like edge conditions
 B = 12 T,  Ne = 1e21 m⁻³,  Te = Ti = 10 eV  —  transverse observation
 
-Ti_ev is supplied so the static solver folds in thermal Doppler broadening
+Ti_eV is supplied so the static solver folds in thermal Doppler broadening
 (the compute_static_profile default is a bare, un-Dopplered profile). Without
 it, the natural/electron-impact linewidth at these conditions is narrower
 than the wavelength-grid spacing, and the resulting undersampled Lorentzians
@@ -57,7 +57,7 @@ PROFILE_KWARGS = dict(
 # ── Compute ───────────────────────────────────────────────────────────────────
 profiles = {}
 for n_u, n_l, label, hw_nm in LINES:
-    lp = LineProfile(n_u=n_u, n_l=n_l, B=B, Ne_m3=Ne, Te_ev=Te, Ti_ev=Ti, species='H')
+    lp = LineProfile(n_u=n_u, n_l=n_l, B=B, Ne_m3=Ne, Te_eV=Te, Ti_eV=Ti, species='H')
 
     wl_grid = np.linspace(lp.E0_wavelength_nm - hw_nm, lp.E0_wavelength_nm + hw_nm, 1000)
     print(f"Computing {label} (n={n_u}→{n_l}), λ₀={lp.E0_wavelength_nm:.2f} nm …", flush=True)
@@ -65,7 +65,7 @@ for n_u, n_l, label, hw_nm in LINES:
     lp.compute_profile(wl_grid, grid_type='wavelength_nm', **PROFILE_KWARGS)
     lp.compute_discrete(Fz=0.0, Fx=0.0, quadratic_zeeman=False)
     profiles[label] = lp
-    print(f"  → {len(lp.discrete.energy_ev)} discrete transitions", flush=True)
+    print(f"  → {len(lp.discrete.energy_eV)} discrete transitions", flush=True)
 
 # ── Plot ──────────────────────────────────────────────────────────────────────
 fig, axes = plt.subplots(len(LINES), 1, figsize=(10, 9), sharex=False)
@@ -75,8 +75,8 @@ fig.suptitle(
     fontsize=12,
 )
 
-COLORS_Q = {0: "black", 1: "C3", -1: "C2"}
-LABELS_Q  = {0: "π", 1: "σ+", -1: "σ−"}
+COLORS_DM = {0: "black", 1: "C3", -1: "C2"}     # keyed by delta_m = m_u - m_l
+LABELS_DM = {0: "π", 1: "σ+", -1: "σ−"}
 
 for ax, (n_u, n_l, label, _) in zip(axes, LINES):
     lp   = profiles[label]
@@ -92,11 +92,11 @@ for ax, (n_u, n_l, label, _) in zip(axes, LINES):
     # Stick spectrum at zero microfield
     max_s = disc.strength.max() or 1.0
     drawn = set()
-    for dλ, q, s in zip(disc.detuning_nm, disc.q, disc.strength):
-        kw = dict(color=COLORS_Q[int(q)], lw=1.0, alpha=0.6)
-        if int(q) not in drawn:
-            kw["label"] = LABELS_Q[int(q)]
-            drawn.add(int(q))
+    for dλ, dm, s in zip(disc.detuning_nm, disc.delta_m, disc.strength):
+        kw = dict(color=COLORS_DM[int(dm)], lw=1.0, alpha=0.6)
+        if int(dm) not in drawn:
+            kw["label"] = LABELS_DM[int(dm)]
+            drawn.add(int(dm))
         ax.axvline(dλ, ymin=0, ymax=s / max_s * 0.35, **kw)
 
     ax.set_xlim(lp.detuning_nm.min(), lp.detuning_nm.max())

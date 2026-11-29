@@ -20,7 +20,7 @@ from starkzee.radiator import (
     radial_wavefunction,
 )
 from starkzee.utils import (
-    A0, E_CHARGE, M_E, RYDBERG_EV, reduced_mass_factor, reduced_mass_rydberg_ev,
+    A0, E_CHARGE, M_E, RYDBERG_EV, reduced_mass_factor, reduced_mass_rydberg_eV,
 )
 
 
@@ -148,8 +148,8 @@ def build_multishell_diamagnetic_matrix(shells, Z, B, A=None):
     Z = _nuclear_charge(Z)
     if not np.isfinite(B):
         raise ValueError("B must be finite")
-    coefficient_ev = E_CHARGE * B**2 * A0**2 / (8.0 * M_E) / reduced_mass_factor(Z, A)**3
-    result = coefficient_ev * _multishell_diamagnetic_template(shell_key, Z)
+    coefficient_eV = E_CHARGE * B**2 * A0**2 / (8.0 * M_E) / reduced_mass_factor(Z, A)**3
+    result = coefficient_eV * _multishell_diamagnetic_template(shell_key, Z)
     if not np.allclose(result, result.conj().T, rtol=0.0, atol=1e-13):
         raise RuntimeError("constructed multi-shell diamagnetic matrix is not Hermitian")
     return result.copy()
@@ -268,20 +268,20 @@ def build_multishell_dipole_matrices(upper_shells, lower_shells, Z,
             for q, matrix in uncoupled.items()}
 
 
-def transition_energy_mask(upper_energies, lower_energies, center_ev,
-                           half_width_ev):
+def transition_energy_mask(upper_energies, lower_energies, center_eV,
+                           half_width_eV):
     """Return a lower-by-upper mask for a positive transition-energy window."""
     upper = np.asarray(upper_energies, dtype=float)
     lower = np.asarray(lower_energies, dtype=float)
     if upper.ndim != 1 or lower.ndim != 1:
         raise ValueError("upper and lower energies must be one-dimensional")
     if (not np.all(np.isfinite(upper)) or not np.all(np.isfinite(lower))
-            or not np.isfinite(center_ev) or not np.isfinite(half_width_ev)
-            or half_width_ev < 0):
+            or not np.isfinite(center_eV) or not np.isfinite(half_width_eV)
+            or half_width_eV < 0):
         raise ValueError("energies and window parameters must be finite")
     differences = upper[np.newaxis, :] - lower[:, np.newaxis]
     return ((differences > 0.0)
-            & (np.abs(differences - center_ev) <= half_width_ev))
+            & (np.abs(differences - center_eV) <= half_width_eV))
 
 
 def _coherent_strength_breakdown(total_matrices, target_matrices, mask,
@@ -372,7 +372,7 @@ def oscillator_strength_breakdown(total_matrices, target_matrices,
 
 
 def multishell_transition_diagnostics(shells, target_n, lower_n, Z, B,
-                                      field, angle_deg, half_width_ev):
+                                      field, angle_deg, half_width_eV):
     """Evaluate one disjoint-upper-space CI transition diagnostic.
 
     The lower radiating shell is diagonalized separately and is forbidden from
@@ -384,8 +384,8 @@ def multishell_transition_diagnostics(shells, target_n, lower_n, Z, B,
         raise ValueError(
             "require target_n in shells, target_n > lower_n, and lower_n not in shells")
     if (not np.isfinite(field) or field < 0.0
-            or not np.isfinite(angle_deg) or not np.isfinite(half_width_ev)
-            or half_width_ev <= 0.0):
+            or not np.isfinite(angle_deg) or not np.isfinite(half_width_eV)
+            or half_width_eV <= 0.0):
         raise ValueError("field and window must be positive and angle must be finite")
     angle = np.deg2rad(angle_deg)
     kwargs = dict(
@@ -407,15 +407,15 @@ def multishell_transition_diagnostics(shells, target_n, lower_n, Z, B,
     target = build_multishell_dipole_matrices(
         shell_key, (lower_n,), Z, V_u, V_l,
         shell_pair=(target_n, lower_n))
-    center = Z**2 * reduced_mass_rydberg_ev(Z) * (
+    center = Z**2 * reduced_mass_rydberg_eV(Z) * (
         1 / lower_n**2 - 1 / target_n**2)
     mask = transition_energy_mask(
-        upper_energies, lower_energies, center, half_width_ev)
+        upper_energies, lower_energies, center, half_width_eV)
     return {
         "shells": list(shell_key),
         "dimension": len(basis),
         "angle_deg": float(angle_deg),
-        "tracked_energy_ev": float(upper_energies[branch]),
+        "tracked_energy_eV": float(upper_energies[branch]),
         "tracked_overlap": float(overlaps[branch]),
         "selected_transition_count": int(np.count_nonzero(mask)),
         "line_strength": transition_strength_breakdown(total, target, mask),
@@ -425,9 +425,9 @@ def multishell_transition_diagnostics(shells, target_n, lower_n, Z, B,
 
 
 def multishell_convergence_report(target_n, lower_n, Z, B, field,
-                                  half_width_ev, max_lower_padding,
+                                  half_width_eV, max_lower_padding,
                                   max_upper_padding, angles_deg,
-                                  energy_tolerance_ev,
+                                  energy_tolerance_eV,
                                   gf_relative_tolerance):
     """Compare cutoff pairs with the largest requested basis at each angle.
 
@@ -445,7 +445,7 @@ def multishell_convergence_report(target_n, lower_n, Z, B, field,
     angles = tuple(float(angle) for angle in angles_deg)
     if not angles or not np.all(np.isfinite(angles)):
         raise ValueError("angles_deg must contain finite values")
-    if (not np.isfinite(energy_tolerance_ev) or energy_tolerance_ev <= 0.0
+    if (not np.isfinite(energy_tolerance_eV) or energy_tolerance_eV <= 0.0
             or not np.isfinite(gf_relative_tolerance)
             or gf_relative_tolerance <= 0.0):
         raise ValueError("convergence tolerances must be finite and positive")
@@ -459,7 +459,7 @@ def multishell_convergence_report(target_n, lower_n, Z, B, field,
             for angle in angles:
                 row = multishell_transition_diagnostics(
                     shells, target_n, lower_n, Z, B, field, angle,
-                    half_width_ev)
+                    half_width_eV)
                 row.update({
                     "lower_padding": lower_padding,
                     "upper_padding": upper_padding,
@@ -474,7 +474,7 @@ def multishell_convergence_report(target_n, lower_n, Z, B, field,
     for row in rows:
         reference = references[row["angle_deg"]]
         energy_error = abs(
-            row["tracked_energy_ev"] - reference["tracked_energy_ev"])
+            row["tracked_energy_eV"] - reference["tracked_energy_eV"])
         gf_errors = {}
         for key in ("target", "total"):
             value = row["oscillator_strength"][key]
@@ -482,11 +482,11 @@ def multishell_convergence_report(target_n, lower_n, Z, B, field,
             gf_errors[key] = (abs(value - expected) / abs(expected)
                               if expected != 0.0 else abs(value - expected))
         row["convergence"] = {
-            "tracked_energy_abs_error_ev": energy_error,
+            "tracked_energy_abs_error_eV": energy_error,
             "gf_target_relative_error": gf_errors["target"],
             "gf_total_relative_error": gf_errors["total"],
             "passed": bool(
-                energy_error <= energy_tolerance_ev
+                energy_error <= energy_tolerance_eV
                 and gf_errors["target"] <= gf_relative_tolerance
                 and gf_errors["total"] <= gf_relative_tolerance),
         }
@@ -498,14 +498,14 @@ def multishell_convergence_report(target_n, lower_n, Z, B, field,
         "case": {
             "target_n": int(target_n), "lower_n": int(lower_n), "Z": int(Z),
             "B_T": float(B), "F_V_per_m": float(field),
-            "half_window_ev": float(half_width_ev),
+            "half_window_eV": float(half_width_eV),
             "angles_deg": list(angles),
             "requested_max_lower_padding": int(max_lower_padding),
             "effective_max_lower_padding": int(effective_lower_max),
             "max_upper_padding": int(max_upper_padding),
         },
         "tolerances": {
-            "tracked_energy_abs_ev": float(energy_tolerance_ev),
+            "tracked_energy_abs_eV": float(energy_tolerance_eV),
             "gf_target_and_total_relative": float(gf_relative_tolerance),
         },
         "all_rows_passed": all(row["convergence"]["passed"] for row in rows),

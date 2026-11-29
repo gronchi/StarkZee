@@ -212,7 +212,7 @@ def _interpolate_grid(x_values, y_values, targets, wing_constant, method):
     raise ValueError("interpolation must be 'log-log' or 'fintrp'")
 
 
-def _compute_stehle_stark(n_u, n_l, Ne_m3, Te_ev, wl_center_m, freq_axis,
+def _compute_stehle_stark(n_u, n_l, Ne_m3, Te_eV, wl_center_m, freq_axis,
                            interpolation='log-log'):
     """Pure Stark profile on *freq_axis* [Hz], area-normalized to 1.
 
@@ -231,7 +231,7 @@ def _compute_stehle_stark(n_u, n_l, Ne_m3, Te_ev, wl_center_m, freq_axis,
             f'supported lower levels are 1, 2, and 3 with n_u <= 30'
         )
 
-    temp_k  = Te_ev * E / K
+    temp_k  = Te_eV * E / K
     dens_cm = Ne_m3 * 1e-6
     prefix  = f'n_{n_u}_{n_l}_'
 
@@ -298,10 +298,10 @@ def _compute_stehle_stark(n_u, n_l, Ne_m3, Te_ev, wl_center_m, freq_axis,
     return normalized_profile * (2.0 * np.pi / normal_hf)
 
 
-def _zeeman_split_freq(freq_axis, ls, B, view_angle_deg):
+def _zeeman_split_freq(freq_axis, ls, B, theta_deg):
     if B == 0.:
         return ls
-    theta      = np.deg2rad(view_angle_deg)
+    theta      = np.deg2rad(theta_deg)
     rel_pi     = np.sin(theta)**2 / 2.
     rel_sigma  = (1. + np.cos(theta)**2) / 4.
     freq_shift = E / (4. * np.pi * M_E) * B
@@ -310,8 +310,8 @@ def _zeeman_split_freq(freq_axis, ls, B, view_angle_deg):
     return rel_pi * ls + ls_sm + ls_sp
 
 
-def stehle(wavelengths_nm, n_u, n_l, B, Ne_m3, Te_ev, Ti_ev,
-           view_angle_deg=90.0, species='H', interpolation='log-log'):
+def stehle(wavelengths_nm, n_u, n_l, B, Ne_m3, Te_eV, Ti_eV,
+           theta_deg=90.0, species='H', interpolation='log-log'):
     """Stehle (MMM) Stark-Zeeman-Doppler profile using local tabulated data.
 
     Parameters
@@ -335,14 +335,14 @@ def stehle(wavelengths_nm, n_u, n_l, B, Ne_m3, Te_ev, Ti_ev,
     reversed_grid = differences[0] < 0.0
     work_wavelengths_nm = wavelengths_nm[::-1] if reversed_grid else wavelengths_nm
 
-    scalar_inputs = (B, Ne_m3, Te_ev, Ti_ev, view_angle_deg)
+    scalar_inputs = (B, Ne_m3, Te_eV, Ti_eV, theta_deg)
     if any(not np.isscalar(value) or not np.isfinite(value)
            for value in scalar_inputs):
         raise ValueError('Stehle plasma parameters must be finite scalars')
-    if B < 0.0 or Ne_m3 <= 0.0 or Te_ev <= 0.0 or Ti_ev < 0.0:
-        raise ValueError('Stehle requires B >= 0, Ne_m3 > 0, Te_ev > 0, and Ti_ev >= 0')
-    if not 0.0 <= view_angle_deg <= 180.0:
-        raise ValueError('view_angle_deg must lie in [0, 180]')
+    if B < 0.0 or Ne_m3 <= 0.0 or Te_eV <= 0.0 or Ti_eV < 0.0:
+        raise ValueError('Stehle requires B >= 0, Ne_m3 > 0, Te_eV > 0, and Ti_eV >= 0')
+    if not 0.0 <= theta_deg <= 180.0:
+        raise ValueError('theta_deg must lie in [0, 180]')
     if isinstance(n_u, (bool, np.bool_)) or isinstance(n_l, (bool, np.bool_)):
         raise ValueError('n_u and n_l must identify a tabulated transition')
     try:
@@ -373,7 +373,7 @@ def stehle(wavelengths_nm, n_u, n_l, B, Ne_m3, Te_ev, Ti_ev,
 
     # Pure Stark profile in frequency space
     ls_s = _compute_stehle_stark(
-        n_u, n_l, Ne_m3, Te_ev, wl_center_m, freq_axis,
+        n_u, n_l, Ne_m3, Te_eV, wl_center_m, freq_axis,
         interpolation=interpolation,
     )
 
@@ -385,17 +385,17 @@ def stehle(wavelengths_nm, n_u, n_l, B, Ne_m3, Te_ev, Ti_ev,
     freq_conv = np.linspace(freq_axis[0]  - extra // 2 * dfreq,
                              freq_axis[-1] + extra // 2 * dfreq,
                              len(freq_axis) + extra)
-    if Ti_ev == 0.0:
+    if Ti_eV == 0.0:
         ls_sd = ls_s
     else:
-        fwhm_d_hz = (_fwhm_doppler_nm(lambda0_nm, Ti_ev, A) * 1e-9) * C / wl_center_m**2
+        fwhm_d_hz = (_fwhm_doppler_nm(lambda0_nm, Ti_eV, A) * 1e-9) * C / wl_center_m**2
         sigma_hz  = fwhm_d_hz / _SIGMA2FWHM
         ls_d      = np.exp(-0.5 * ((freq_conv - freq_center) / sigma_hz)**2)
         ls_d     /= ls_d.sum()
         ls_sd = fftconvolve(ls_s, ls_d, 'same')  # len(ls_s) = npts
 
     # Zeeman splitting in frequency space
-    ls_szd = _zeeman_split_freq(freq_axis, ls_sd, B, view_angle_deg)
+    ls_szd = _zeeman_split_freq(freq_axis, ls_sd, B, theta_deg)
 
     # Convert frequency → wavelength.
     # I(ν) [1/Hz] → I(λ) [1/m]: I(λ) = I(ν) · |dν/dλ| = I(ν) · c/λ²

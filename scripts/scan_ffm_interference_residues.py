@@ -33,19 +33,19 @@ def _quadrature(value):
     return num_f, num_mu
 
 
-def _run_case(n_u, magnetic_field_t, density_m3, temperature_ev,
+def _run_case(n_u, magnetic_field_t, density_m3, temperature_eV,
               num_f, num_mu, max_beta, microfield_model):
-    center_ev = line_reference_energy(
+    center_eV = line_reference_energy(
         n_u, 2, 1, 2.0, use_empirical_data=True, atom="D")
-    energies_ev = center_ev + np.linspace(-0.002, 0.002, 5)
+    energies_eV = center_eV + np.linspace(-0.002, 0.002, 5)
     diagnostics = {}
     start = time.perf_counter()
     with warnings.catch_warnings(record=True) as caught:
         warnings.simplefilter("always")
         calculate_ffm_profile(
             n_u=n_u, n_l=2, Z=1, B=magnetic_field_t,
-            Ne_m3=density_m3, Te_ev=temperature_ev,
-            Ti_ev=temperature_ev, A_ion=2.0, energies_ev=energies_ev,
+            Ne_m3=density_m3, Te_eV=temperature_eV,
+            Ti_eV=temperature_eV, A_ion=2.0, energies_eV=energies_eV,
             num_f=num_f, num_mu=num_mu, use_empirical_data=True, atom="D",
             max_beta=max_beta, microfield_model=microfield_model,
             electron_model="pppb-intra", electron_interference=True,
@@ -66,8 +66,8 @@ def _run_case(n_u, magnetic_field_t, density_m3, temperature_ev,
             "n_u": n_u,
             "B_T": magnetic_field_t,
             "Ne_m-3": density_m3,
-            "Te_eV": temperature_ev,
-            "Ti_eV": temperature_ev,
+            "Te_eV": temperature_eV,
+            "Ti_eV": temperature_eV,
             "electron_model": "pppb-intra",
             "microfield_model": microfield_model,
             "max_beta": max_beta,

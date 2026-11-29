@@ -37,12 +37,12 @@ except (AttributeError, ValueError):
 
 from starkzee.static_profile import calculate_static_profile
 from scipy.constants import e as E_CHARGE, m_e as M_E
-from starkzee.utils import reduced_mass_rydberg_ev, BOHR_MAGNETON_EV_T, A0
+from starkzee.utils import reduced_mass_rydberg_eV, BOHR_MAGNETON_EV_T, A0
 
 Z, n_u, n_l = 1, 3, 2
 A  = 1
 Ne, Te = 1e17, 5.0
-E0 = (Z**2) * reduced_mass_rydberg_ev(Z, A) * (1.0/n_l**2 - 1.0/n_u**2)
+E0 = (Z**2) * reduced_mass_rydberg_eV(Z, A) * (1.0/n_l**2 - 1.0/n_u**2)
 
 muB_1000 = BOHR_MAGNETON_EV_T * 1000.0          # ≈ 57.9 meV
 
@@ -74,13 +74,13 @@ for label, num_f, num_mu in configs:
         n_u, n_l, Z, B, Ne, Te, energies,
         num_f=num_f, num_mu=num_mu,
         use_screening=True, quadratic_zeeman=False,
-        frequency_dependent_width=False, Ti_ev=Te)
+        frequency_dependent_width=False, Ti_eV=Te)
     print("  without QZ done.", flush=True)
     pi_yq, sp_yq, sm_yq = calculate_static_profile(
         n_u, n_l, Z, B, Ne, Te, energies,
         num_f=num_f, num_mu=num_mu,
         use_screening=True, quadratic_zeeman=True,
-        frequency_dependent_width=False, Ti_ev=Te)
+        frequency_dependent_width=False, Ti_eV=Te)
     print("  with QZ done.", flush=True)
     results[label] = dict(pi_nq=pi_nq, sp_nq=sp_nq, sm_nq=sm_nq,
                           pi_yq=pi_yq, sp_yq=sp_yq, sm_yq=sm_yq)

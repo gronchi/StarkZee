@@ -40,33 +40,33 @@ def _hydrogen(n_u=3, n_l=2, B=5.0, Ne=1e20, half=3e-3, **kw):
 
 def _he_i():
     r = he_i_4471(2.0)
-    grid = np.linspace(r.line_energy_ev - 3e-3, r.line_energy_ev + 4e-3, 300)
-    return calculate_static_profile(4, 2, 1, 2.0, 1e21, 5.0, grid, radiator=r, Ti_ev=2.0, **QUAD)
+    grid = np.linspace(r.line_energy_eV - 3e-3, r.line_energy_eV + 4e-3, 300)
+    return calculate_static_profile(4, 2, 1, 2.0, 1e21, 5.0, grid, radiator=r, Ti_eV=2.0, **QUAD)
 
 
 def _c_iv():
     r = c_iv_5_4(300.0)
-    grid = np.linspace(r.line_energy_ev - 0.05, r.line_energy_ev + 0.05, 300)
-    return calculate_static_profile(5, 4, 4, 300.0, 2e24, 10.0, grid, radiator=r, Ti_ev=10.0,
+    grid = np.linspace(r.line_energy_eV - 0.05, r.line_energy_eV + 0.05, 300)
+    return calculate_static_profile(5, 4, 4, 300.0, 2e24, 10.0, grid, radiator=r, Ti_eV=10.0,
                                     electron_operator=True, **QUAD)
 
 
 CASES = {
-    "doppler_frequency_dependent": lambda: _hydrogen(Ti_ev=5.0),
+    "doppler_frequency_dependent": lambda: _hydrogen(Ti_eV=5.0),
     "no_doppler": lambda: _hydrogen(),
-    "voigt_loop_fixed_width": lambda: _hydrogen(Ti_ev=5.0, frequency_dependent_width=False),
+    "voigt_loop_fixed_width": lambda: _hydrogen(Ti_eV=5.0, frequency_dependent_width=False),
     "fixed_width_no_doppler": lambda: _hydrogen(frequency_dependent_width=False),
-    "shell_average_natural": lambda: _hydrogen(Ti_ev=5.0, natural_width_mode="shell_average"),
-    "electron_operator": lambda: _hydrogen(Ti_ev=5.0, electron_operator=True),
+    "shell_average_natural": lambda: _hydrogen(Ti_eV=5.0, natural_width_mode="shell_average"),
+    "electron_operator": lambda: _hydrogen(Ti_eV=5.0, electron_operator=True),
     "electron_operator_fixed": lambda: _hydrogen(electron_operator=True, frequency_dependent_width=False),
-    "no_electrons": lambda: _hydrogen(Ti_ev=5.0, electron_model="none"),
-    "zero_field": lambda: _hydrogen(B=0.0, Ti_ev=5.0),
+    "no_electrons": lambda: _hydrogen(Ti_eV=5.0, electron_model="none"),
+    "zero_field": lambda: _hydrogen(B=0.0, Ti_eV=5.0),
     "interference": lambda: _hydrogen(B=2.0, frequency_dependent_width=False, electron_interference=True),
     "interference_m_blocks": lambda: _hydrogen(B=0.0, frequency_dependent_width=False,
                                                electron_interference=True),
-    "balmer_delta": lambda: _hydrogen(6, 2, B=2.0, half=1e-2, Ti_ev=5.0),
-    "lyman_alpha_zest": lambda: _hydrogen(2, 1, B=3.0, Ne=1e21, half=5e-3, Ti_ev=5.0, electron_model="zest"),
-    "c_vi_8_7": lambda: calculate_static_profile(8, 7, 6, 3.0, 1e20, 50.0, _grid(8, 7, 6, 2e-2), Ti_ev=50.0,
+    "balmer_delta": lambda: _hydrogen(6, 2, B=2.0, half=1e-2, Ti_eV=5.0),
+    "lyman_alpha_zest": lambda: _hydrogen(2, 1, B=3.0, Ne=1e21, half=5e-3, Ti_eV=5.0, electron_model="zest"),
+    "c_vi_8_7": lambda: calculate_static_profile(8, 7, 6, 3.0, 1e20, 50.0, _grid(8, 7, 6, 2e-2), Ti_eV=50.0,
                                                  use_empirical_data=False, **QUAD),
     "he_i_4471": _he_i,
     "c_iv_5_4_operator": _c_iv,

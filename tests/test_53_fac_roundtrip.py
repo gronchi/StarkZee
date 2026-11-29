@@ -24,7 +24,7 @@ def write_fac(data, path):
     rows = []
     for i in sorted(lv):
         p = 0 if lv[i].parity == 1 else 1
-        rows.append(f"{i:6d} {-1:6d} {lv[i].energy_ev:22.14E} {p:1d} {100:5d} {lv[i].two_j:10d} "
+        rows.append(f"{i:6d} {-1:6d} {lv[i].energy_eV:22.14E} {p:1d} {100:5d} {lv[i].two_j:10d} "
                     f"x x 1s+1(1)1.2s+1(1)2\n")
     (path / "x.lev").write_text(HEAD.format(t=1) + "E0\t= 0, -7.90000000E+01\n\n"
                                 f"NELE\t= 2\nNLEV\t= {len(rows)}\n  ILEV  IBASE    ENERGY       P   VNL         2J\n"
@@ -32,12 +32,12 @@ def write_fac(data, path):
     assigned = set()
     tr = []
     for t in data.e1:
-        lo, up = sorted((t.lower, t.upper), key=lambda k: lv[k].energy_ev)
-        de = lv[up].energy_ev - lv[lo].energy_ev
+        lo, up = sorted((t.lower, t.upper), key=lambda k: lv[k].energy_eV)
+        de = lv[up].energy_eV - lv[lo].energy_eV
         m = np.sqrt(2.0) * data.element(lo, up)                 # FAC: lower-energy level as bra
         gf = m * m * (de / HARTREE_EV) / 3.0
         rate = 0.0
-        if up not in assigned and lv[up].decay_rate_s and lv[lo].energy_ev < 22.0:   # radiative channel
+        if up not in assigned and lv[up].decay_rate_s and lv[lo].energy_eV < 22.0:   # radiative channel
             rate, _ = lv[up].decay_rate_s, assigned.add(up)
         tr.append(f"{up:6d} {lv[up].two_j:10d} {lo:6d} {lv[lo].two_j:10d} {de:22.14E} {gf:22.14E} "
                   f"{rate:22.14E} {m:22.14E}\n")
@@ -60,22 +60,22 @@ def test_fac_tables_reproduce_the_he_i_radiator(tmp_path, B):
     fac = read_fac(lev, tr, gf_rtol=1e-10, g_factors={i: l.g_J for i, l in data.levels.items()})
     assert fac.all_signed and len(fac.e1) == len(data.e1)
     for i, l in data.levels.items():
-        assert fac.levels[i].energy_ev == pytest.approx(l.energy_ev, rel=1e-13)
+        assert fac.levels[i].energy_eV == pytest.approx(l.energy_eV, rel=1e-13)
         assert fac.levels[i].decay_rate_s is None and fac.decay_rate(i) == pytest.approx(data.decay_rate(i))
     for t in data.e1:
         assert fac.element(t.lower, t.upper) == pytest.approx(t.reduced, rel=1e-12)
     fac.magnetic = list(data.magnetic)          # FAC has no off-diagonal magnetic elements
     up, lo = _manifold_levels(ref)
-    got = JLevelTransition(fac, up, lo, B, emitter_charge=0.0, reference_energy_ev=ref.line_energy_ev,
+    got = JLevelTransition(fac, up, lo, B, emitter_charge=0.0, reference_energy_eV=ref.line_energy_eV,
                            collision_n=ref.collision_n, collision_Z=ref.collision_Z,
                            collision_n_lower=ref.collision_n_lower, mass_amu=ref.mass_amu)
-    E0 = ref.line_energy_ev
+    E0 = ref.line_energy_eV
     grid = np.linspace(E0 - 3e-3, E0 + 4e-3, 701)
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
         for kw in ({}, dict(electron_operator=True)):
-            a = calculate_static_profile(4, 2, 1, B, 1e21, 5.0, grid, num_f=6, num_mu=2, radiator=ref, Ti_ev=2.0, **kw)
-            b = calculate_static_profile(4, 2, 1, B, 1e21, 5.0, grid, num_f=6, num_mu=2, radiator=got, Ti_ev=2.0, **kw)
+            a = calculate_static_profile(4, 2, 1, B, 1e21, 5.0, grid, num_f=6, num_mu=2, radiator=ref, Ti_eV=2.0, **kw)
+            b = calculate_static_profile(4, 2, 1, B, 1e21, 5.0, grid, num_f=6, num_mu=2, radiator=got, Ti_eV=2.0, **kw)
             for x, y in zip(a, b):
                 np.testing.assert_allclose(y, x, rtol=0, atol=1e-9 * np.max(x))
 

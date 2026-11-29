@@ -10,7 +10,7 @@ from starkzee.microfield import (calculate_holtsmark_field, calculate_normal_fie
 from starkzee.radiator import build_basis, build_hamiltonian, einstein_a_substate_rates
 from starkzee.radiators import HydrogenicTransition
 from starkzee.static_profile import calculate_static_profile
-from starkzee.utils import (emitter_mass_amu, energy_ev_to_wavelength_nm, nuclear_mass_kg, orbital_g_factor,
+from starkzee.utils import (emitter_mass_amu, energy_eV_to_wavelength_nm, nuclear_mass_kg, orbital_g_factor,
                             reduced_mass_factor, resolve_atom, vacuum_to_air_wavelength_nm)
 
 
@@ -22,7 +22,7 @@ def test_measured_levels_follow_the_isotope():
         resolve_atom(1, 2, "H")
     d = HydrogenicTransition(3, 2, 1, 0.0, A=2)
     # NIST D I H-alpha (vacuum) 656.2824 nm; the H position is 656.4610 nm
-    assert energy_ev_to_wavelength_nm(d.E0_line) == pytest.approx(656.2824, abs=2e-4)
+    assert energy_eV_to_wavelength_nm(d.E0_line) == pytest.approx(656.2824, abs=2e-4)
     with pytest.raises(ValueError, match="does not match"):
         HydrogenicTransition(3, 2, 1, 0.0, A=2, atom="H")
 
@@ -81,7 +81,7 @@ def test_default_isotope_and_masses():
 def test_hydrogen_like_doppler_width_uses_the_emitter_mass():
     E0 = 36 * 13.6057 * (1 / 4 - 1 / 9)
     grid = np.linspace(E0 - 0.6, E0 + 0.6, 6001)
-    kw = dict(n_u=3, n_l=2, Z=6, B=0.0, Ne_m3=1e18, Te_ev=10.0, energies_ev=grid, Ti_ev=1000.0,
+    kw = dict(n_u=3, n_l=2, Z=6, B=0.0, Ne_m3=1e18, Te_eV=10.0, energies_eV=grid, Ti_eV=1000.0,
               use_empirical_data=False, num_f=4, num_mu=2)
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")

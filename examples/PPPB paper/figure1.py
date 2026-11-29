@@ -31,7 +31,7 @@ try:
 except (AttributeError, ValueError):
     pass
 
-from starkzee.utils import wavelength_nm_to_energy_ev
+from starkzee.utils import wavelength_nm_to_energy_eV
 from starkzee.static_profile import calculate_static_profile
 from starkzee.radiator import line_strength
 
@@ -56,20 +56,20 @@ def balmer_spectrum(B, Ne, Te, Ti, wavelengths_nm, quadratic_zeeman):
     """Case-B-weighted transverse intensity summed over Halpha-Hepsilon on a
     single common wavelength grid, so the individual line wings overlap into
     one continuous spectrum instead of disconnected local windows."""
-    energies = wavelength_nm_to_energy_ev(wavelengths_nm)
+    energies = wavelength_nm_to_energy_eV(wavelengths_nm)
     total = np.zeros_like(energies)
     for n_u, name_ascii, _, _ in BALMER_LINES:
         print(f"    {name_ascii} (n={n_u}->2) ...", end=" ", flush=True)
         S_n = line_strength(n_u, n_l=2, Z=1)
         weight = _CASEB[n_u] / S_n   # integral of weight * profile dE -> _CASEB[n_u]
         pi, sp, sm = calculate_static_profile(
-            n_u=n_u, n_l=2, Z=1, B=B, Ne_m3=Ne, Te_ev=Te,
-            energies_ev=energies,
+            n_u=n_u, n_l=2, Z=1, B=B, Ne_m3=Ne, Te_eV=Te,
+            energies_eV=energies,
             num_f=20, num_mu=6,
             use_screening=True,
             quadratic_zeeman=quadratic_zeeman,
             frequency_dependent_width=False,
-            Ti_ev=Ti,
+            Ti_eV=Ti,
         )
         total += weight * (pi + 0.5 * (sp + sm))
         print("done.")

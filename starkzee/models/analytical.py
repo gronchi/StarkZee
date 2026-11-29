@@ -5,8 +5,8 @@ Implements the lomanowski, stehle_param, and voigt comparison models.
 
 All functions share the same signature::
 
-    profile = <model>(wavelengths_nm, n_u, n_l, B, Ne_m3, Te_ev, Ti_ev,
-                      view_angle_deg=90.0, species='H')
+    profile = <model>(wavelengths_nm, n_u, n_l, B, Ne_m3, Te_eV, Ti_eV,
+                      theta_deg=90.0, species='H')
 
 and return an area-normalized lineshape (1/m) on *wavelengths_nm*.
 
@@ -114,9 +114,9 @@ def _loman_coeffs(n_u, n_l):
     return _LOMAN_COEFFS[key]
 
 
-def _fwhm_stark_loman_nm(n_u, n_l, Ne_m3, Te_ev):
+def _fwhm_stark_loman_nm(n_u, n_l, Ne_m3, Te_eV):
     a, b, c = _loman_coeffs(n_u, n_l)
-    return c * (Ne_m3 ** a) / (Te_ev ** b)
+    return c * (Ne_m3 ** a) / (Te_eV ** b)
 
 
 def _fwhm_stark_griem_nm(n_u, Ne_m3):
@@ -126,9 +126,9 @@ def _fwhm_stark_griem_nm(n_u, Ne_m3):
     return 0.53860867250797 * alpha12 * (Ne_m3 * 1e-20) ** (2.0 / 3.0)
 
 
-def _fwhm_doppler_nm(lambda0_nm, Ti_ev, A):
+def _fwhm_doppler_nm(lambda0_nm, Ti_eV, A):
     mass_kg = _DOPPLER_MASS_KG.get(A, A * _U)
-    sigma_nm = lambda0_nm * np.sqrt(E * Ti_ev / (mass_kg * C**2))
+    sigma_nm = lambda0_nm * np.sqrt(E * Ti_eV / (mass_kg * C**2))
     return _SIGMA2FWHM * sigma_nm
 
 
@@ -144,11 +144,11 @@ def _build_freq_axis(wavelengths_nm, freq_center, npts=2001, margin=1.05):
     return np.linspace(freq_center - half, freq_center + half, npts)
 
 
-def _zeeman_split_freq(freq_axis, profile, B, view_angle_deg):
+def _zeeman_split_freq(freq_axis, profile, B, theta_deg):
     """First-order Zeeman splitting in frequency space."""
     if B == 0.0:
         return profile
-    theta = np.deg2rad(view_angle_deg)
+    theta = np.deg2rad(theta_deg)
     rel_pi    = np.sin(theta)**2 / 2.0
     rel_sigma = (1.0 + np.cos(theta)**2) / 4.0
     shift = E / (4.0 * np.pi * M_E) * B
@@ -168,8 +168,8 @@ def _freq_to_wl_norm(freq_axis, profile_freq, wavelengths_nm):
     return out / area if area > 0 else out
 
 
-def lomanowski(wavelengths_nm, n_u, n_l, B, Ne_m3, Te_ev, Ti_ev,
-               view_angle_deg=90.0, species='H'):
+def lomanowski(wavelengths_nm, n_u, n_l, B, Ne_m3, Te_eV, Ti_eV,
+               theta_deg=90.0, species='H'):
     """StarkZee pseudo-mixture using Lomanowski's fitted Stark widths.
 
     Only the transition coefficients and power-law Stark FWHM are transcribed
@@ -181,8 +181,8 @@ def lomanowski(wavelengths_nm, n_u, n_l, B, Ne_m3, Te_ev, Ti_ev,
     _, A = species_to_ZA(species)
     lambda0_nm = _nist_center_air_nm(n_u, n_l, species, wavelengths_nm)
 
-    fwhm_l = _fwhm_stark_loman_nm(n_u, n_l, Ne_m3, Te_ev)
-    fwhm_g = _fwhm_doppler_nm(lambda0_nm, Ti_ev, A)
+    fwhm_l = _fwhm_stark_loman_nm(n_u, n_l, Ne_m3, Te_eV)
+    fwhm_g = _fwhm_doppler_nm(lambda0_nm, Ti_eV, A)
 
     # StarkZee-specific pseudo-mixture FWHM approximation.
     if fwhm_g <= fwhm_l:
@@ -223,12 +223,12 @@ def lomanowski(wavelengths_nm, n_u, n_l, B, Ne_m3, Te_ev, Ti_ev,
             if sigma > 0 else np.zeros_like(df))
 
     profile = eta_l * ls_l + eta_g * ls_g
-    profile = _zeeman_split_freq(freq_axis, profile, B, view_angle_deg)
+    profile = _zeeman_split_freq(freq_axis, profile, B, theta_deg)
     return _freq_to_wl_norm(freq_axis, profile, wavelengths_nm)
 
 
-def stehle_param(wavelengths_nm, n_u, n_l, B, Ne_m3, Te_ev, Ti_ev,
-                 view_angle_deg=90.0, species='H'):
+def stehle_param(wavelengths_nm, n_u, n_l, B, Ne_m3, Te_eV, Ti_eV,
+                 theta_deg=90.0, species='H'):
     """Parameterized Stehle Stark-Zeeman-Doppler profile (FFT convolution).
 
     The FWHM power law, transition coefficients and modified Lorentzian are
@@ -243,7 +243,7 @@ def stehle_param(wavelengths_nm, n_u, n_l, B, Ne_m3, Te_ev, Ti_ev,
     freq_center = C / (lambda0_nm * 1e-9)
 
     # Stark profile on the output wavelength grid, area-normalized in m (mirrors pystark).
-    delta_wl12 = _fwhm_stark_loman_nm(n_u, n_l, Ne_m3, Te_ev)
+    delta_wl12 = _fwhm_stark_loman_nm(n_u, n_l, Ne_m3, Te_eV)
     ls_s_wl    = 1.0 / (np.abs(wavelengths_nm - lambda0_nm)**2.5 + (delta_wl12 / 2.0)**2.5)
     ls_s_wl   /= trapz(ls_s_wl, wavelengths_nm * 1e-9)
 
@@ -255,7 +255,7 @@ def stehle_param(wavelengths_nm, n_u, n_l, B, Ne_m3, Te_ev, Ti_ev,
 
     # Analytically-normalized Doppler Gaussian on the extended axis (mirrors pystark.doppler_lineshape).
     mass_kg   = _DOPPLER_MASS_KG.get(A, A * _U)
-    v_th      = np.sqrt(2.0 * E * Ti_ev / mass_kg)
+    v_th      = np.sqrt(2.0 * E * Ti_eV / mass_kg)
     sigma_hz  = v_th * freq_center / (np.sqrt(2.0) * C)
     extra     = 1000
     dfreq     = (freq_axis[-1] - freq_axis[0]) / (len(freq_axis) - 1)
@@ -268,24 +268,24 @@ def stehle_param(wavelengths_nm, n_u, n_l, B, Ne_m3, Te_ev, Ti_ev,
     ls_sd  = fftconvolve(ls_s, ls_d, 'same')
     ls_sd /= trapz(ls_sd, freq_axis)
 
-    profile = _zeeman_split_freq(freq_axis, ls_sd, B, view_angle_deg)
+    profile = _zeeman_split_freq(freq_axis, ls_sd, B, theta_deg)
     return _freq_to_wl_norm(freq_axis, profile, wavelengths_nm)
 
 
-def griem(wavelengths_nm, n_u, n_l, B, Ne_m3, Te_ev, Ti_ev,
-          view_angle_deg=90.0, species='H'):
+def griem(wavelengths_nm, n_u, n_l, B, Ne_m3, Te_eV, Ti_eV,
+          theta_deg=90.0, species='H'):
     """Griem α₁₂ Stark profile — identical to ``voigt``.
 
     Uses Griem's tabulated α₁₂ coefficient for the Stark HWHM and produces a
     Voigt profile (Lorentzian Stark core + Gaussian Doppler).  Named separately
     so comparison plots can label the curve by its physical origin.
     """
-    return voigt(wavelengths_nm, n_u, n_l, B, Ne_m3, Te_ev, Ti_ev,
-                 view_angle_deg=view_angle_deg, species=species)
+    return voigt(wavelengths_nm, n_u, n_l, B, Ne_m3, Te_eV, Ti_eV,
+                 theta_deg=theta_deg, species=species)
 
 
-def voigt(wavelengths_nm, n_u, n_l, B, Ne_m3, Te_ev, Ti_ev,
-          view_angle_deg=90.0, species='H'):
+def voigt(wavelengths_nm, n_u, n_l, B, Ne_m3, Te_eV, Ti_eV,
+          theta_deg=90.0, species='H'):
     """Voigt (Griem Stark Lorentzian + Doppler Gaussian) Zeeman-split profile.
 
     Mirrors pystark.make_voigt: the Faddeeva function is evaluated in frequency
@@ -297,7 +297,7 @@ def voigt(wavelengths_nm, n_u, n_l, B, Ne_m3, Te_ev, Ti_ev,
     c_over_l2   = C / (lambda0_nm * 1e-9)**2
 
     hwhm_l_hz  = (_fwhm_stark_griem_nm(n_u, Ne_m3) * 1e-9 * c_over_l2) / 2.0
-    fwhm_d_hz  = _fwhm_doppler_nm(lambda0_nm, Ti_ev, A) * 1e-9 * c_over_l2
+    fwhm_d_hz  = _fwhm_doppler_nm(lambda0_nm, Ti_eV, A) * 1e-9 * c_over_l2
     sigma_d_hz = (fwhm_d_hz / 2.0) / np.sqrt(2.0 * np.log(2.0))
 
     freq_axis = _build_freq_axis(wavelengths_nm, freq_center)
@@ -305,5 +305,5 @@ def voigt(wavelengths_nm, n_u, n_l, B, Ne_m3, Te_ev, Ti_ev,
     z = (df + 1j * hwhm_l_hz) / (sigma_d_hz * np.sqrt(2.0))
     profile = np.real(wofz(z)) / (sigma_d_hz * np.sqrt(2.0 * np.pi))
 
-    profile = _zeeman_split_freq(freq_axis, profile, B, view_angle_deg)
+    profile = _zeeman_split_freq(freq_axis, profile, B, theta_deg)
     return _freq_to_wl_norm(freq_axis, profile, wavelengths_nm)

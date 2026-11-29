@@ -34,7 +34,7 @@ _SAMPLE_POINTS = (
 
 def _sample_point_metadata():
     return [
-        {"label": label, "offset_ev": offset}
+        {"label": label, "offset_eV": offset}
         for label, offset in _SAMPLE_POINTS
     ]
 
@@ -42,8 +42,8 @@ def _sample_point_metadata():
 def _run_case(solver, energies, num_f, num_mu, max_beta, sdt_bin_tol=None,
               apply_doppler=False):
     common = dict(
-        n_u=3, n_l=2, Z=1, B=1.0, Ne_m3=1e22, Te_ev=5.0,
-        energies_ev=energies, num_f=num_f, num_mu=num_mu,
+        n_u=3, n_l=2, Z=1, B=1.0, Ne_m3=1e22, Te_eV=5.0,
+        energies_eV=energies, num_f=num_f, num_mu=num_mu,
         max_beta=max_beta, microfield_model="holtsmark",
         quadratic_zeeman=True, fine_structure=True,
         apply_doppler=apply_doppler,
@@ -52,10 +52,10 @@ def _run_case(solver, energies, num_f, num_mu, max_beta, sdt_bin_tol=None,
         warnings.simplefilter("always")
         if solver == "static":
             profiles = calculate_static_profile(
-                **common, frequency_dependent_width=False, A=1, Ti_ev=1.0)
+                **common, frequency_dependent_width=False, A=1, Ti_eV=1.0)
         else:
             profiles = calculate_ffm_profile(
-                **common, Ti_ev=1.0, A_ion=1.0,
+                **common, Ti_eV=1.0, A_ion=1.0,
                 sdt_frequency_dependent_width=False, sdt_bin_tol=sdt_bin_tol)
     return np.asarray(profiles), sorted({str(item.message) for item in caught})
 
@@ -103,18 +103,18 @@ def _solver_report(solver, quick):
             solver, grid, num_f, num_mu, max_beta, bin_tol)
         comparisons[name] = {
             "settings": {
-                "points": len(grid), "half_window_ev": float((grid[-1] - grid[0]) / 2),
+                "points": len(grid), "half_window_eV": float((grid[-1] - grid[0]) / 2),
                 "num_f": num_f, "num_mu": num_mu, "max_beta": max_beta,
                 "sdt_bin_tol": bin_tol, "apply_doppler": False,
             },
             "warnings": caught,
             "comparison": compare_profiles(
                 reference_grid, reference, grid, candidate,
-                sample_energies_ev=sample_energies),
+                sample_energies_eV=sample_energies),
         }
     return {
         "reference_settings": {
-            "points": fine_points, "half_window_ev": 0.02,
+            "points": fine_points, "half_window_eV": 0.02,
             "num_f": reference_num_f, "num_mu": reference_num_mu,
             "max_beta": reference_max_beta, "sdt_bin_tol": None,
             "apply_doppler": False,
@@ -131,7 +131,7 @@ def _solver_report(solver, quick):
                 "convergence error or an alternative inner-operator placement"
             ),
             "settings": {
-                "points": fine_points, "half_window_ev": 0.02,
+                "points": fine_points, "half_window_eV": 0.02,
                 "num_f": reference_num_f, "num_mu": reference_num_mu,
                 "max_beta": reference_max_beta, "sdt_bin_tol": None,
                 "apply_doppler": True,
@@ -141,7 +141,7 @@ def _solver_report(solver, quick):
                 reference_grid, doppler_profile),
             "comparison": compare_profiles(
                 reference_grid, reference, reference_grid, doppler_profile,
-                sample_energies_ev=sample_energies),
+                sample_energies_eV=sample_energies),
         },
         "comparisons": comparisons,
     }
@@ -168,7 +168,7 @@ def _matched_solver_report(quick, apply_doppler):
             "ion-dynamics transformation and are not convergence error"
         ),
         "settings": {
-            "points": points, "half_window_ev": 0.02,
+            "points": points, "half_window_eV": 0.02,
             "num_f": num_f, "num_mu": num_mu, "max_beta": max_beta,
             "sdt_bin_tol": None, "apply_doppler": apply_doppler,
             "sample_points": _sample_point_metadata(),
@@ -177,7 +177,7 @@ def _matched_solver_report(quick, apply_doppler):
         "ffm_warnings": ffm_warnings,
         "comparison": compare_profiles(
             grid, static, grid, ffm,
-            sample_energies_ev=e0 + sample_offsets),
+            sample_energies_eV=e0 + sample_offsets),
     }
 
 

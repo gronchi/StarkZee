@@ -43,7 +43,7 @@ def test_intrashell_cartesian_dipoles_are_hermitian(n):
 
 @pytest.mark.parametrize("n", [2, 3, 5])
 def test_manual_impact_coefficient_matches_intrashell_scalar_width(n):
-    conditions = dict(Ne_m3=1e20, Te_ev=2.0, B=3.0, Z=1, n=n)
+    conditions = dict(Ne_m3=1e20, Te_eV=2.0, B=3.0, Z=1, n=n)
     coefficient = electron_impact_collision_coefficient(**conditions)
     r2_intra_average = 9.0 * n**2 * (n**2 - 1) / 8.0
     expected_width = electron_impact_width(
@@ -146,28 +146,28 @@ def test_complex_profile_is_invariant_to_dressed_state_phases_and_ordering():
 
 def test_public_solvers_reject_incompatible_interference_options():
     common = dict(
-        n_u=2, n_l=1, Z=1, B=1.0, Ne_m3=1e20, Te_ev=2.0,
-        energies_ev=np.linspace(10.1, 10.3, 31), num_f=2, num_mu=2,
+        n_u=2, n_l=1, Z=1, B=1.0, Ne_m3=1e20, Te_eV=2.0,
+        energies_eV=np.linspace(10.1, 10.3, 31), num_f=2, num_mu=2,
         microfield_model="holtsmark", apply_doppler=False,
     )
     with pytest.raises(ValueError, match="frequency_dependent_width=False"):
         calculate_static_profile(**common, electron_interference=True)
 
     ffm = dict(common)
-    ffm.update(Ti_ev=1.0, A_ion=1.0)
+    ffm.update(Ti_eV=1.0, A_ion=1.0)
     with pytest.raises(ValueError, match="sdt_bin_tol=None"):
         calculate_ffm_profile(
             **ffm, electron_interference=True, sdt_bin_tol=1e-5)
-    with pytest.raises(ValueError, match="requires interference_group_tolerance_ev"):
+    with pytest.raises(ValueError, match="requires interference_group_tolerance_eV"):
         calculate_ffm_profile(
             **ffm, electron_interference=True,
-            interference_group_width_tolerance_ev=1e-6)
+            interference_group_width_tolerance_eV=1e-6)
 
 
 def test_ffm_interference_path_is_finite_for_lyman_alpha():
     profiles = calculate_ffm_profile(
-        n_u=2, n_l=1, Z=1, B=10.0, Ne_m3=1e20, Te_ev=5.0,
-        Ti_ev=1.0, A_ion=1.0, energies_ev=np.linspace(10.15, 10.25, 101),
+        n_u=2, n_l=1, Z=1, B=10.0, Ne_m3=1e20, Te_eV=5.0,
+        Ti_eV=1.0, A_ion=1.0, energies_eV=np.linspace(10.15, 10.25, 101),
         num_f=2, num_mu=2, microfield_model="holtsmark",
         apply_doppler=False, electron_interference=True,
     )
@@ -181,8 +181,8 @@ def test_ffm_interference_path_is_finite_for_lyman_alpha():
 def test_full_operator_is_independent_of_scalar_radius_selector(solver):
     center = 10.198715448212068
     common = dict(
-        n_u=2, n_l=1, Z=1, B=3.0, Ne_m3=1e20, Te_ev=2.0,
-        energies_ev=np.linspace(center - 2e-6, center + 2e-6, 31),
+        n_u=2, n_l=1, Z=1, B=3.0, Ne_m3=1e20, Te_eV=2.0,
+        energies_eV=np.linspace(center - 2e-6, center + 2e-6, 31),
         num_f=2, num_mu=1,
         microfield_model="holtsmark", apply_doppler=False,
         electron_interference=True,
@@ -191,7 +191,7 @@ def test_full_operator_is_independent_of_scalar_radius_selector(solver):
         common["frequency_dependent_width"] = False
         function = calculate_static_profile
     else:
-        common.update(Ti_ev=1.0, A_ion=1.0)
+        common.update(Ti_eV=1.0, A_ion=1.0)
         function = calculate_ffm_profile
 
     full_scalar = function(**common, electron_model="pppb")
@@ -203,9 +203,9 @@ def test_full_operator_is_independent_of_scalar_radius_selector(solver):
 def test_ffm_accepts_negative_residues_with_modulus_probabilities():
     diagnostics = {}
     profiles = calculate_ffm_profile(
-        n_u=3, n_l=2, Z=1, B=3.0, Ne_m3=1e20, Te_ev=1.0,
-        Ti_ev=1.0, A_ion=2.0,
-        energies_ev=np.linspace(1.88, 1.90, 21),
+        n_u=3, n_l=2, Z=1, B=3.0, Ne_m3=1e20, Te_eV=1.0,
+        Ti_eV=1.0, A_ion=2.0,
+        energies_eV=np.linspace(1.88, 1.90, 21),
         num_f=4, num_mu=3, use_empirical_data=True, atom="D",
         electron_model="pppb-intra", apply_doppler=False,
         electron_interference=True, interference_diagnostics=diagnostics,
@@ -233,7 +233,7 @@ def test_complex_sdt_probability_diagnostics_report_signed_modes():
     mode = diagnostics["reported_negative_modes"][0]
     assert mode["index"] == 1
     assert mode["a_k"] == pytest.approx(-0.25)
-    assert mode["nearest_frequency_neighbor_pole_distance_ev"] == pytest.approx(
+    assert mode["nearest_frequency_neighbor_pole_distance_eV"] == pytest.approx(
         np.hypot(0.5, 0.05))
 
 
@@ -244,8 +244,8 @@ def test_complex_sdt_grouping_preserves_residue_and_first_pole_moment():
     grouped_frequency, grouped_width, grouped_strength, sizes = (
         group_complex_sdts(
             frequencies, widths, strengths,
-            frequency_tolerance_ev=2e-6,
-            width_tolerance_ev=2e-4,
+            frequency_tolerance_eV=2e-6,
+            width_tolerance_eV=2e-4,
         )
     )
     assert sizes.tolist() == [2, 1]
@@ -262,26 +262,26 @@ def test_complex_sdt_grouping_preserves_residue_and_first_pole_moment():
 def test_complex_sdt_grouping_reports_unresolved_negative_residues():
     with pytest.raises(ValueError, match="negative grouped residues"):
         calculate_ffm_profile(
-            n_u=3, n_l=2, Z=1, B=3.0, Ne_m3=1e20, Te_ev=1.0,
-            Ti_ev=1.0, A_ion=2.0,
-            energies_ev=np.linspace(1.88, 1.90, 21),
+            n_u=3, n_l=2, Z=1, B=3.0, Ne_m3=1e20, Te_eV=1.0,
+            Ti_eV=1.0, A_ion=2.0,
+            energies_eV=np.linspace(1.88, 1.90, 21),
             num_f=2, num_mu=2, use_empirical_data=True, atom="D",
             electron_model="pppb-intra", apply_doppler=False,
             electron_interference=True,
-            interference_group_tolerance_ev=1e-15,
+            interference_group_tolerance_eV=1e-15,
         )
 
 
 def test_complex_sdt_grouping_accepts_validated_lyman_case():
     diagnostics = {}
     profiles = calculate_ffm_profile(
-        n_u=2, n_l=1, Z=1, B=10.0, Ne_m3=1e20, Te_ev=5.0,
-        Ti_ev=1.0, A_ion=1.0,
-        energies_ev=np.linspace(10.15, 10.25, 101),
+        n_u=2, n_l=1, Z=1, B=10.0, Ne_m3=1e20, Te_eV=5.0,
+        Ti_eV=1.0, A_ion=1.0,
+        energies_eV=np.linspace(10.15, 10.25, 101),
         num_f=2, num_mu=2, microfield_model="holtsmark",
         apply_doppler=False, electron_interference=True,
         interference_diagnostics=diagnostics,
-        interference_group_tolerance_ev=1e-6,
+        interference_group_tolerance_eV=1e-6,
         interference_group_profile_rtol=1e-3,
     )
     for profile in profiles:
@@ -296,8 +296,8 @@ def test_complex_sdt_grouping_accepts_validated_lyman_case():
 def test_zero_fluctuation_ffm_recovers_full_operator_static_profile():
     energies = np.linspace(1.87, 1.91, 61)
     common = dict(
-        n_u=3, n_l=2, Z=1, B=100.0, Ne_m3=1e18, Te_ev=5.0,
-        energies_ev=energies, num_f=2, num_mu=1,
+        n_u=3, n_l=2, Z=1, B=100.0, Ne_m3=1e18, Te_eV=5.0,
+        energies_eV=energies, num_f=2, num_mu=1,
         microfield_model="holtsmark", apply_doppler=False,
         electron_interference=True,
     )
@@ -305,7 +305,7 @@ def test_zero_fluctuation_ffm_recovers_full_operator_static_profile():
         static = calculate_static_profile(
             **common, frequency_dependent_width=False)
     dynamic = calculate_ffm_profile(
-        **common, Ti_ev=0.0, A_ion=1.0)
+        **common, Ti_eV=0.0, A_ion=1.0)
     for actual, expected in zip(dynamic, static):
         np.testing.assert_allclose(actual, expected, rtol=2e-8, atol=1e-8)
 

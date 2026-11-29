@@ -64,8 +64,8 @@ class StaticProfileTable:
 
     Examples
     --------
-    >>> table = StaticProfileTable(3, 2, 1, B=2.0, Ne_range=(1e19, 1e21), Ti_ev=None)  # doctest: +SKIP
-    >>> pi, sp, sm = table.profile(energies_ev, Ne_m3=3e20, Te_ev=5.0, Ti_ev=5.0)        # doctest: +SKIP
+    >>> table = StaticProfileTable(3, 2, 1, B=2.0, Ne_range=(1e19, 1e21), Ti_eV=None)  # doctest: +SKIP
+    >>> pi, sp, sm = table.profile(energies_eV, Ne_m3=3e20, Te_eV=5.0, Ti_eV=5.0)        # doctest: +SKIP
     """
 
     def __init__(self, n_u, n_l, Z, B, Ne_range, num_f=20, num_mu=6, max_beta=10.0, Z_bar=1.0,
@@ -103,7 +103,7 @@ class StaticProfileTable:
         """Number of (field, angle) nodes whose dressed states are cached."""
         return len(self._cache)
 
-    def weights(self, Ne_m3, Te_ev, Ti_ev=None, **microfield):
+    def weights(self, Ne_m3, Te_eV, Ti_eV=None, **microfield):
         """Microfield weights on the table's field grid at (Ne, Te, Ti).
 
         microfield: the options of MICROFIELD_OPTIONS. emitter_charge None (or omitted)
@@ -115,11 +115,11 @@ class StaticProfileTable:
         lo, hi = self.Ne_range
         if not lo * (1 - 1e-12) <= Ne_m3 <= hi * (1 + 1e-12):
             raise ValueError(f"Ne_m3 = {Ne_m3:.3e} outside the table range {lo:.3e} - {hi:.3e}.")
-        return microfield_weights(self.fields, Ne_m3, Te_ev, max_beta=self.max_beta, Z_bar=self.Z_bar,
-                                  Ti_ev=Ti_ev, rule="log", beta_min=self.beta_min, **microfield)
+        return microfield_weights(self.fields, Ne_m3, Te_eV, max_beta=self.max_beta, Z_bar=self.Z_bar,
+                                  Ti_eV=Ti_eV, rule="log", beta_min=self.beta_min, **microfield)
 
-    def profile(self, energies_ev, Ne_m3, Te_ev, Ti_ev=None, **kwargs):
-        """(pi, sigma+, sigma-) on energies_ev at (Ne, Te, Ti), as ``calculate_static_profile``.
+    def profile(self, energies_eV, Ne_m3, Te_eV, Ti_eV=None, **kwargs):
+        """(pi, sigma+, sigma-) on energies_eV at (Ne, Te, Ti), as ``calculate_static_profile``.
 
         kwargs are its per-call options (frequency_dependent_width, apply_doppler,
         method, fft_tol, the microfield options, ...); the options of FIXED_OPTIONS,
@@ -130,9 +130,9 @@ class StaticProfileTable:
         if fixed:
             raise TypeError(f"{sorted(fixed)} are fixed by the table (or unsupported).")
         microfield = {k: kwargs[k] for k in MICROFIELD_OPTIONS if k in kwargs}
-        weights = self.weights(Ne_m3, Te_ev, Ti_ev, **microfield)
+        weights = self.weights(Ne_m3, Te_eV, Ti_eV, **microfield)
         return calculate_static_profile(
-            self.n_u, self.n_l, self.Z, self.B, Ne_m3, Te_ev, energies_ev,
-            num_mu=self.num_mu, max_beta=self.max_beta, Z_bar=self.Z_bar, Ti_ev=Ti_ev,
+            self.n_u, self.n_l, self.Z, self.B, Ne_m3, Te_eV, energies_eV,
+            num_mu=self.num_mu, max_beta=self.max_beta, Z_bar=self.Z_bar, Ti_eV=Ti_eV,
             radiator=self.radiator, **self.options, **kwargs,
             _quadrature=(self.fields, weights), _point_cache=self._cache)

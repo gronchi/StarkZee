@@ -40,7 +40,7 @@ import numpy as np
 
 from starkzee.coulomb_approximation import effective_n
 from starkzee.ls_radiator import ActiveElectron, LSTerm, LSTransition, reduced_element
-from starkzee.utils import wavenumber_cm_to_energy_ev
+from starkzee.utils import wavenumber_cm_to_energy_eV
 
 _DATA = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data", "he_i_triplets_nist.json")
 
@@ -111,8 +111,8 @@ def he_i_4471(B, radial="coulomb", scale_to_nist=True, data=None, singlets=False
     B is the magnetic field [T]; ``singlets`` adds the n = 4 singlet terms with
     the singlet-triplet coupling of the 4d and 4f J = L pairs (see the module
     notes; it needs the exact Zeeman treatment). Further keyword arguments go to
-    LSTransition (e.g. ``electron_widths_ev``, ``upper_perturbers``). Returns the
-    radiator; its ``line_energy_ev`` is the 4d - 2p term-centroid energy (also
+    LSTransition (e.g. ``electron_widths_eV``, ``upper_perturbers``). Returns the
+    radiator; its ``line_energy_eV`` is the 4d - 2p term-centroid energy (also
     the Doppler/electron reference).
     """
     d = load_he_i_triplets() if data is None else data
@@ -140,8 +140,8 @@ def he_i_4471(B, radial="coulomb", scale_to_nist=True, data=None, singlets=False
     if scale_to_nist:
         value = couplings[("4d 3D", "2p 3P")]
         couplings[("4d 3D", "2p 3P")] = np.copysign(nist_multiplet_reduced(d), value)
-    line_ev = float(wavenumber_cm_to_energy_ev(T["4d 3D"].mean_energy_cm - T["2p 3P"].mean_energy_cm))
-    options = dict(mass_amu=M, emitter_charge=0.0, reference_energy_ev=line_ev,
+    line_eV = float(wavenumber_cm_to_energy_eV(T["4d 3D"].mean_energy_cm - T["2p 3P"].mean_energy_cm))
+    options = dict(mass_amu=M, emitter_charge=0.0, reference_energy_eV=line_eV,
                    collision_n=effective_n(T["4d 3D"].mean_energy_cm, d["limit_cm"], 1.0, M),
                    collision_n_lower=effective_n(T["2p 3P"].mean_energy_cm, d["limit_cm"], 1.0, M),
                    collision_Z=1.0)
@@ -149,13 +149,13 @@ def he_i_4471(B, radial="coulomb", scale_to_nist=True, data=None, singlets=False
         options["term_couplings"] = term_couplings
     options.update(radiator_options)
     radiator = LSTransition(upper, lower, couplings, B, **options)
-    radiator.line_energy_ev = line_ev
+    radiator.line_energy_eV = line_eV
     radiator.couplings = couplings
     return radiator
 
 
-def forbidden_component_energy_ev(data=None):
+def forbidden_component_energy_eV(data=None):
     """2p 3P - 4f 3F term-centroid energy [eV] (the field-induced component near 447.0 nm)."""
     d = load_he_i_triplets() if data is None else data
     T = d["terms"]
-    return float(wavenumber_cm_to_energy_ev(T["4f 3F"].mean_energy_cm - T["2p 3P"].mean_energy_cm))
+    return float(wavenumber_cm_to_energy_eV(T["4f 3F"].mean_energy_cm - T["2p 3P"].mean_energy_cm))

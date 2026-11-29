@@ -29,7 +29,7 @@ Reduced elements are real; ``<b||d||a> = (-1)^(L_b - L_a) <a||d||b>``. The elect
 interaction of the bound electron is V = e F . r. Term energies are in cm^-1; the
 radiator works in eV.
 
-Electron broadening: constant widths per manifold (``electron_widths_ev``), or the
+Electron broadening: constant widths per manifold (``electron_widths_eV``), or the
 generalized impact operator of :mod:`starkzee.level_collision` with ``collision_n``
 (see :class:`~starkzee.jlevel_radiator.JLevelTransition`).
 """
@@ -42,10 +42,10 @@ from starkzee.angular import wigner_3j, wigner_6j
 from starkzee.coulomb_approximation import coulomb_radial, effective_n
 from starkzee.radiator import intrashell_radial_dipole, radial_dipole
 from starkzee.jlevel_radiator import JLevelTransition
-from starkzee.utils import G_S, M_E, core_mass_factors, energy_ev_to_wavenumber_cm, wavenumber_cm_to_energy_ev
+from starkzee.utils import G_S, M_E, core_mass_factors, energy_eV_to_wavenumber_cm, wavenumber_cm_to_energy_eV
 
-_EV_TO_CM = float(energy_ev_to_wavenumber_cm(1.0))
-_CM_TO_EV = float(wavenumber_cm_to_energy_ev(1.0))
+_EV_TO_CM = float(energy_eV_to_wavenumber_cm(1.0))
+_CM_TO_EV = float(wavenumber_cm_to_energy_eV(1.0))
 
 
 def _phase(x):
@@ -63,6 +63,10 @@ class LSTerm:
     decay_rates: total E1 spontaneous decay rate [s^-1] of each J level (to all
     lower levels), a dict {J: rate} or one value for every J; used for the
     natural width.
+
+    g_J: optional {J: g} of measured Landé factors. A listed g replaces the LS
+    value in the diagonal Zeeman term of that level; the magnetic elements between
+    the J levels keep their LS values.
     """
     label: str
     L: int
@@ -70,6 +74,7 @@ class LSTerm:
     parity: int
     energies_cm: dict
     decay_rates: object = 0.0
+    g_J: dict = None
 
     def __post_init__(self):
         if self.parity not in (1, -1):
@@ -78,6 +83,9 @@ class LSTerm:
         for J in self.energies_cm:
             if not any(abs(J - a) < 1e-9 for a in allowed):
                 raise ValueError(f"term {self.label}: J = {J} is not allowed for L = {self.L}, S = {self.S}")
+        for J in self.g_J or {}:
+            if J not in self.energies_cm:
+                raise ValueError(f"term {self.label}: g_J given for J = {J}, which has no energy")
 
     def rate(self, J):
         if isinstance(self.decay_rates, dict):
@@ -224,6 +232,8 @@ def ls_level_data(upper_terms, lower_terms, couplings, g_L=None, g_s=G_S, mass_a
                 L, S = term.L, term.S
                 g = 0.0 if J == 0 else (g_L * (J*(J+1) - S*(S+1) + L*(L+1))
                                         + g_s * (J*(J+1) + S*(S+1) - L*(L+1))) / (2*J*(J+1))
+                if term.g_J and J in term.g_J:
+                    g = float(term.g_J[J])                       # measured Lande factor
                 levels[k] = JLevel(k, term.energies_cm[J] * _CM_TO_EV, int(round(2 * J)), term.parity,
                                    configuration=term.label, label=f"{term.label} J={J:g}", g_J=g,
                                    decay_rate_s=term.rate(J))
@@ -250,7 +260,7 @@ def ls_level_data(upper_terms, lower_terms, couplings, g_L=None, g_s=G_S, mass_a
                 if red == 0.0:
                     continue
                 ia, ib = index[(a, J)], index[(b, J2)]
-                lo, up = (ia, ib) if levels[ia].energy_ev <= levels[ib].energy_ev else (ib, ia)
+                lo, up = (ia, ib) if levels[ia].energy_eV <= levels[ib].energy_eV else (ib, ia)
                 if (lo, up) != (ia, ib):                  # store <lower||d||upper>
                     red *= _phase(J - J2)
                 e1.append(E1Element(lo, up, float(red), True))
@@ -324,7 +334,7 @@ class LSTransition(JLevelTransition):
         Emitter mass [u]; sets g_L = 1 - m_e/M unless g_L is given, and the Doppler mass.
     g_L, g_s : float, optional
         Orbital and spin g factors (defaults: finite-mass g_L, CODATA g_s).
-    emitter_charge, electron_widths_ev, reference_energy_ev, collision_n, collision_Z, collision_n_lower :
+    emitter_charge, electron_widths_eV, reference_energy_eV, collision_n, collision_Z, collision_n_lower :
         see :class:`~starkzee.jlevel_radiator.JLevelTransition`.
     upper_perturbers, lower_perturbers : sequences of LSTerm
         Terms outside the manifolds that perturb them through electron collisions.
@@ -348,7 +358,7 @@ class LSTransition(JLevelTransition):
     """
 
     def __init__(self, upper_terms, lower_terms, couplings, B, mass_amu=None, g_L=None, g_s=G_S,
-                 emitter_charge=0.0, electron_widths_ev=None, reference_energy_ev=None,
+                 emitter_charge=0.0, electron_widths_eV=None, reference_energy_eV=None,
                  collision_n=None, collision_Z=None, upper_perturbers=(), lower_perturbers=(),
                  collision_n_lower=None, diamagnetic=None, zeeman="exact", term_couplings=None):
         if g_L is None:
@@ -359,7 +369,7 @@ class LSTransition(JLevelTransition):
         groups = [list(upper_terms), list(lower_terms), list(upper_perturbers), list(lower_perturbers)]
         if zeeman == "strong":                     # no spin-orbit: every J level at the term mean
             groups = [[LSTerm(t.label, t.L, t.S, t.parity, {J: t.mean_energy_cm for J in t.energies_cm},
-                              t.decay_rates) for t in group] for group in groups]
+                              t.decay_rates, t.g_J) for t in group] for group in groups]
         terms = {}
         for group in groups:
             for t in group:
@@ -385,9 +395,9 @@ class LSTransition(JLevelTransition):
             for J, V in by_J.items():
                 if (a, float(J)) not in level_index or (b, float(J)) not in level_index:
                     raise ValueError(f"term coupling {a} - {b}: both terms need a J = {J} level")
-                level_couplings[(level_index[(a, float(J))], level_index[(b, float(J))])] =                     float(wavenumber_cm_to_energy_ev(V))
+                level_couplings[(level_index[(a, float(J))], level_index[(b, float(J))])] =                     float(wavenumber_cm_to_energy_eV(V))
         super().__init__(data, index(groups[0]), index(groups[1]), B, emitter_charge=emitter_charge,
-                         electron_widths_ev=electron_widths_ev, reference_energy_ev=reference_energy_ev,
+                         electron_widths_eV=electron_widths_eV, reference_energy_eV=reference_energy_eV,
                          collision_n=collision_n, collision_Z=collision_Z,
                          upper_perturbers=index(groups[2]), lower_perturbers=index(groups[3]),
                          collision_n_lower=collision_n_lower, mass_amu=mass_amu, diamagnetic=dia,

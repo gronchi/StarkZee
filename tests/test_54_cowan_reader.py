@@ -45,8 +45,8 @@ def write_rcg(data, path, unit_cm=1.0, offset=50.0, pmup=True, m1=True, g_values
     names = {p: sorted({_conf(lv[i])[0] for i in groups[p]}) for p in groups}
     conf = {i: names[lv[i].parity].index(_conf(lv[i])[0]) + 1 for i in lv}
     lab = {i: (_conf(lv[i])[0], _conf(lv[i])[1], lv[i].J) for i in lv}
-    e0 = min(l.energy_ev for l in lv.values())
-    E = {i: (lv[i].energy_ev - e0) / EV_PER_CM / unit_cm + offset for i in lv}
+    e0 = min(l.energy_eV for l in lv.values())
+    E = {i: (lv[i].energy_eV - e0) / EV_PER_CM / unit_cm + offset for i in lv}
     out = []
 
     def head(kind, left, right):
@@ -128,7 +128,7 @@ def _check_elements(d, got, m, fitted=False):
     pmax2 = max(t.reduced ** 2 for t in d.e1)
     for t in d.e1:
         x, S = got.element(m[t.lower], m[t.upper]), t.reduced ** 2
-        sig = abs(d.levels[t.upper].energy_ev - d.levels[t.lower].energy_ev) / EV_PER_CM
+        sig = abs(d.levels[t.upper].energy_eV - d.levels[t.lower].energy_eV) / EV_PER_CM
         dS = min(5e-6 / (RCG_GF_CONSTANT * sig), 5e-4 * pmax2) + (2e-3 if fitted else 2e-4) * S
         assert np.sign(x) == np.sign(t.reduced)
         assert abs(x * x - S) <= dS
@@ -148,7 +148,7 @@ def test_elements_signs_and_g_values(tmp_path, ref):
     for i, l in d.levels.items():
         g = got.levels[m[i]]
         assert g.parity == l.parity and g.two_j == l.two_j
-        assert g.energy_ev - got.levels[m[10]].energy_ev == pytest.approx(l.energy_ev - d.levels[10].energy_ev,
+        assert g.energy_eV - got.levels[m[10]].energy_eV == pytest.approx(l.energy_eV - d.levels[10].energy_eV,
                                                                            abs=2e-8)
         assert g.g_J == pytest.approx(l.g_J, abs=5e-4)
     assert got.levels[m[4]].n_valence == 4 and got.levels[m[4]].l_valence == 2
@@ -173,16 +173,16 @@ def test_rcg_output_reproduces_the_he_i_radiator(tmp_path, ref, B):
     lo = select_levels(got, "1s1 2s1", "1s1 2p1")
     assert sorted(up) == sorted(m[i] for i in range(10)) and sorted(lo) == sorted(m[i] for i in (10, 11, 12, 13))
     r0 = he_i_4471(B, singlets=False)
-    r = JLevelTransition(got, up, lo, B, emitter_charge=0.0, reference_energy_ev=r0.line_energy_ev,
+    r = JLevelTransition(got, up, lo, B, emitter_charge=0.0, reference_energy_eV=r0.line_energy_eV,
                          collision_n=r0.collision_n, collision_Z=r0.collision_Z,
                          collision_n_lower=r0.collision_n_lower, mass_amu=r0.mass_amu)
-    E0 = r0.line_energy_ev
+    E0 = r0.line_energy_eV
     grid = np.linspace(E0 - 3e-3, E0 + 4e-3, 701)
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
         for kw in ({}, dict(electron_operator=True)):
-            a = calculate_static_profile(4, 2, 1, B, 1e21, 5.0, grid, num_f=6, num_mu=2, radiator=r0, Ti_ev=2.0, **kw)
-            b = calculate_static_profile(4, 2, 1, B, 1e21, 5.0, grid, num_f=6, num_mu=2, radiator=r, Ti_ev=2.0, **kw)
+            a = calculate_static_profile(4, 2, 1, B, 1e21, 5.0, grid, num_f=6, num_mu=2, radiator=r0, Ti_eV=2.0, **kw)
+            b = calculate_static_profile(4, 2, 1, B, 1e21, 5.0, grid, num_f=6, num_mu=2, radiator=r, Ti_eV=2.0, **kw)
             for x, y in zip(a, b):
                 np.testing.assert_allclose(y, x, rtol=0, atol=5e-4 * np.max(x))
 
@@ -200,8 +200,8 @@ def test_energy_units_header_and_unit_52_file(tmp_path, ref):
     d = ref.data
     coarse = _read(write_rcg(d, tmp_path / "kk.out", unit_cm=1000.0, m1=False, g_values=False))
     m = _map(d, coarse)
-    line = coarse.levels[m[5]].energy_ev - coarse.levels[m[12]].energy_ev
-    assert line == pytest.approx(d.levels[5].energy_ev - d.levels[12].energy_ev, abs=0.06 * EV_PER_CM)
+    line = coarse.levels[m[5]].energy_eV - coarse.levels[m[12]].energy_eV
+    assert line == pytest.approx(d.levels[5].energy_eV - d.levels[12].energy_eV, abs=0.06 * EV_PER_CM)
     bare = write_rcg(d, tmp_path / "unit52", header=False, g_values=False)
     with pytest.raises(ValueError, match="energy_unit_cm"):
         read_rcg(bare)
@@ -214,10 +214,10 @@ def test_energy_units_header_and_unit_52_file(tmp_path, ref):
 
 
 def _map_by_energy(ref_data, got):
-    e0r = min(l.energy_ev for l in ref_data.levels.values())
+    e0r = min(l.energy_eV for l in ref_data.levels.values())
     out = {}
     for i, l in ref_data.levels.items():
-        out[i] = min(got.levels, key=lambda j: abs(got.levels[j].energy_ev - (l.energy_ev - e0r))
+        out[i] = min(got.levels, key=lambda j: abs(got.levels[j].energy_eV - (l.energy_eV - e0r))
                      + 10 * abs(got.levels[j].two_j - l.two_j))
     return out
 

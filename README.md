@@ -48,6 +48,10 @@ default and eV output convention.
   exact, weak- or strong-field Zeeman treatment, the diamagnetic term, and a
   level-resolved electron-impact operator; ready-made He I 447.1 nm and Li-like
   C IV, N V and O VI n = 5 → 4 lines
+- LS-multiplet line entries in the JSON / dict format of zeemanpb (`ls_line`)
+- NIST ASD levels on demand: single-valence-electron tables for any Li-like,
+  Na-like or alkali spectrum, and LS line entries (`starkzee.nist`)
+- Spectra named in either notation: `"C IV"` or `"C3+"`
 
 ---
 
@@ -99,7 +103,7 @@ import matplotlib.pyplot as plt
 from starkzee.line_profile import LineProfile
 
 # Hydrogen Balmer-α (n=3→2) at typical tokamak edge conditions
-lp = LineProfile(n_u=3, n_l=2, B=5.0, Ne_m3=1e20, Te_ev=5.0)
+lp = LineProfile(n_u=3, n_l=2, B=5.0, Ne_m3=1e20, Te_eV=5.0)
 
 # Provide the spectral grid in any unit system
 wl_grid = np.linspace(lp.E0_wavelength_nm - 1.0,
@@ -113,7 +117,7 @@ lp.profile_at_angle(45) # Stokes formula at arbitrary θ
 
 # Detuning grids are always available in all unit systems
 lp.detuning_nm          # λ − λ₀  [nm]
-lp.detuning_ev          # E − E₀  [eV]
+lp.detuning_eV          # E − E₀  [eV]
 lp.detuning_thz         # f − f₀  [THz]
 lp.detuning_cm          # ν̃ − ν̃₀ [cm⁻¹]
 
@@ -127,8 +131,8 @@ plt.show()
 
 ```python
 lp.compute_discrete(Fz=0.0, Fx=0.0)
-for dλ, q, s in zip(lp.discrete.detuning_nm, lp.discrete.q, lp.discrete.strength):
-    print(f"  Δλ = {dλ:+.4f} nm   q = {q:+d}   |d|² = {s:.4f} a₀²")
+for dλ, dm, s in zip(lp.discrete.detuning_nm, lp.discrete.delta_m, lp.discrete.strength):
+    print(f"  Δλ = {dλ:+.4f} nm   Δm = {dm:+d}   |d|² = {s:.4f} a₀²")
 
 transition_rates = lp.discrete.einstein_a_s
 upper_partial_rates = lp.discrete.upper_partial_decay_rate_s
@@ -163,8 +167,8 @@ map model. Reproduce its three plots with
 
 ### With Doppler and instrumental broadening
 
-The ``lp`` above has no ``Ti_ev``, so its static profile is Doppler-free and
-can be broadened explicitly. If ``Ti_ev`` was supplied to ``LineProfile``, the
+The ``lp`` above has no ``Ti_eV``, so its static profile is Doppler-free and
+can be broadened explicitly. If ``Ti_eV`` was supplied to ``LineProfile``, the
 static solver already included Doppler and this first convolution must be
 skipped.
 
@@ -173,7 +177,7 @@ from starkzee.convolutions import apply_doppler_broadening, apply_instrument_bro
 
 profile = apply_doppler_broadening(
     lp.wavelengths_nm, lp.profile_transverse,
-    Ti_ev=5.0, species='H',
+    Ti_eV=5.0, species='H',
 )
 profile = apply_instrument_broadening(lp.wavelengths_nm, profile, fwhm_nm=0.05)
 ```
@@ -184,8 +188,8 @@ profile = apply_instrument_broadening(lp.wavelengths_nm, profile, fwhm_nm=0.05)
 from starkzee.ffm import calculate_ffm_profile
 
 pi, sp, sm = calculate_ffm_profile(
-    n_u=3, n_l=2, Z=1, B=5.0, Ne_m3=1e20, Te_ev=5.0, Ti_ev=5.0,
-    A_ion=1, energies_ev=lp.energies_ev,
+    n_u=3, n_l=2, Z=1, B=5.0, Ne_m3=1e20, Te_eV=5.0, Ti_eV=5.0,
+    A_ion=1, energies_eV=lp.energies_eV,
 )
 ```
 
@@ -198,24 +202,24 @@ charged emitters but does not depend on the magnitude of `emitter_charge`.
 
 ### Multi-electron lines
 
-Build a radiator once per field and pass it to either solver; `n_u`, `n_l`
-and `Z` are then ignored:
+Build a radiator once per field; the profile functions take the field from it:
 
 ```python
 import numpy as np
 from starkzee.single_valence import c_iv_5_4
-from starkzee.static_profile import calculate_static_profile
+from starkzee.static_profile import radiator_static_profile
 
-B = 100.0
-radiator = c_iv_5_4(B)                       # C IV n = 5 -> 4, 253 nm, NIST levels
-grid = radiator.line_energy_ev + np.linspace(-0.05, 0.05, 1601)
-pi, sp, sm = calculate_static_profile(5, 4, 4, B, 2e24, 10.0, grid, radiator=radiator,
-                                      Ti_ev=10.0, electron_operator=True)
+radiator = c_iv_5_4(100.0)                   # C IV n = 5 -> 4, 253 nm, NIST levels, B = 100 T
+grid = radiator.line_energy_eV + np.linspace(-0.05, 0.05, 1601)
+pi, sp, sm = radiator_static_profile(radiator, 2e24, 10.0, grid, Ti_eV=10.0, electron_operator=True)
 ```
 
-`calculate_ffm_profile(None, None, None, B, Ne, Te, Ti, None, grid, radiator=radiator)`
-adds ion dynamics. Other lines: `starkzee.he_i.he_i_4471`,
-`starkzee.ls_radiator.LSTransition` (LS terms) and
+`starkzee.ffm.radiator_ffm_profile(radiator, Ne, Te, Ti, grid)` adds ion
+dynamics. Other lines: `starkzee.he_i.he_i_4471`;
+`single_valence_transition(nist_single_valence("Mg II"), 4, 3, B)` for any
+one-valence-electron ion from NIST ASD; `starkzee.ls_lines.ls_line(entry, B)`
+for an LS multiplet in the zeemanpb line format (from a file, a dict or
+`starkzee.nist.nist_line`); `starkzee.ls_radiator.LSTransition` (LS terms) and
 `starkzee.jlevel_radiator.JLevelTransition` with `starkzee.fac_reader.read_fac`
 or `starkzee.cowan_reader.read_rcg`. See the manual chapter "Multi-electron
 emitters".
@@ -230,15 +234,15 @@ import starkzee.models as models
 
 # D_γ (n=5→2) at low-density edge conditions
 Ne_m3   = 1e19    # electron density   [m⁻³]
-Te_ev   = 0.5     # electron temperature [eV]
-Ti_ev   = 0.5     # ion temperature      [eV]
+Te_eV   = 0.5     # electron temperature [eV]
+Ti_eV   = 0.5     # ion temperature      [eV]
 B       = 3.0     # magnetic field       [T]
 n_u, n_l = 5, 2
 half_width_nm = 1.5
 
-# Ti_ev supplied → compute_profile applies Doppler broadening automatically
+# Ti_eV supplied → compute_profile applies Doppler broadening automatically
 lp = LineProfile(n_u=n_u, n_l=n_l, B=B, Ne_m3=Ne_m3,
-                 Te_ev=Te_ev, Ti_ev=Ti_ev, species='D', view_angle_deg=90.0)
+                 Te_eV=Te_eV, Ti_eV=Ti_eV, species='D', theta_deg=90.0)
 
 wl_vac = np.linspace(lp.E0_wavelength_nm - half_width_nm,
                      lp.E0_wavelength_nm + half_width_nm, 1000)
@@ -253,7 +257,7 @@ fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(11, 4),
                                sharex=False, sharey=False)
 fig.suptitle(r'D$_\gamma$  —  '
              f'$N_e={Ne_m3:.0e}$ m$^{{-3}}$, '
-             f'$T_i=T_e={Ti_ev}$ eV, $B={B}$ T')
+             f'$T_i=T_e={Ti_eV}$ eV, $B={B}$ T')
 
 for ax in (ax1, ax2):
     ax.plot(lp.wavelengths_air_nm, sz / sz.max(),
@@ -268,7 +272,7 @@ comparison_models = [
 ]
 for label, func in comparison_models:
     try:
-        p = func(wl, n_u, n_l, B, Ne_m3, Te_ev, Ti_ev, species='D')
+        p = func(wl, n_u, n_l, B, Ne_m3, Te_eV, Ti_eV, species='D')
         ax1.plot(wl, p / p.max(), label=label, alpha=0.85)
         ax2.plot(wl, p / p.max(), label=label, alpha=0.85)
     except Exception as exc:
@@ -353,7 +357,7 @@ A comprehensive PDF manual detailing the physics and implementation is available
 - The built-in path treats radiators as **hydrogen-like** (one electron, nuclear charge Z). Multi-electron lines need a radiator object; the LS radiator assumes pure LS terms, so intercombination lines and intermediate coupling need level data (FAC, RCG).
 - The hydrogenic solver uses **exact analytical** hydrogenic radial matrix elements within the $n$-shell; coupling to adjacent shells (quadratic Stark) is neglected. Multi-electron radiators couple only the levels placed in their manifolds.
 - Multi-electron radiators in the FFM do not support `electron_interference` or `sdt_frequency_dependent_width`.
-- **Doppler broadening**: FFM applies it internally by default (`apply_doppler=True`); the static solver applies it internally when `Ti_ev` is supplied. Instrumental broadening is always explicit post-processing via `convolutions.py`.
+- **Doppler broadening**: FFM applies it internally by default (`apply_doppler=True`); the static solver applies it internally when `Ti_eV` is supplied. Instrumental broadening is always explicit post-processing via `convolutions.py`.
 
 ---
 

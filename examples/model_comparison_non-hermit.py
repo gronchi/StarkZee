@@ -26,22 +26,22 @@ from pathlib import Path
 import matplotlib.pyplot as plt
 import numpy as np
 
-from starkzee.convolutions import calculate_doppler_width_ev
+from starkzee.convolutions import calculate_doppler_width_eV
 from starkzee.line_profile import LineProfile
 import starkzee.models as models
 
 
 def _make_figure(n_u, num_f=60, num_mu=11, include_ffm=True,
-                 group_tolerance_ev=None, group_width_tolerance_ev=None,
+                 group_tolerance_eV=None, group_width_tolerance_eV=None,
                  group_profile_rtol=1e-3):
     # ── parameters ────────────────────────────────────────────────────────────────────────
     n_l = 2                    # Balmer transition
     species = 'D'             # emitting species: 'H', 'D', or 'T'
     Ne_m3 = 1e20              # electron density          [m⁻³]
-    Te_ev = 1                 # electron temperature      [eV]
-    Ti_ev = 1                 # ion temperature           [eV]
+    Te_eV = 1                 # electron temperature      [eV]
+    Ti_eV = 1                 # ion temperature           [eV]
     B = 3.0                   # magnetic field            [T]
-    view_angle_deg = 90.0     # observation angle to B    [deg]
+    theta_deg = 90.0     # observation angle to B    [deg]
     # The full operator evaluates its PPP coefficient directly. Keeping the
     # intra selector makes any accompanying scalar diagnostics use the same
     # selected-shell radius closure.
@@ -49,11 +49,11 @@ def _make_figure(n_u, num_f=60, num_mu=11, include_ffm=True,
     # ─────────────────────────────────────────────────────────────────────────────────────────────────────
 
     lp = LineProfile(
-        n_u=n_u, n_l=n_l, B=B, Ne_m3=Ne_m3, Te_ev=Te_ev, Ti_ev=Ti_ev,
-        species=species, view_angle_deg=view_angle_deg,
+        n_u=n_u, n_l=n_l, B=B, Ne_m3=Ne_m3, Te_eV=Te_eV, Ti_eV=Ti_eV,
+        species=species, theta_deg=theta_deg,
     )
 
-    delta_E_D = calculate_doppler_width_ev(lp.E0, Ti_ev, A_emitter=lp.A)
+    delta_E_D = calculate_doppler_width_eV(lp.E0, Ti_eV, A_emitter=lp.A)
     delta_lambda_D_nm = lp.E0_wavelength_nm * delta_E_D / lp.E0
     half_width_nm = max(2.1, 4.0 * delta_lambda_D_nm)
 
@@ -86,8 +86,8 @@ def _make_figure(n_u, num_f=60, num_mu=11, include_ffm=True,
     if include_ffm:
         ffm_diagnostics = {}
         lp_ffm = LineProfile(
-            n_u=n_u, n_l=n_l, B=B, Ne_m3=Ne_m3, Te_ev=Te_ev, Ti_ev=Ti_ev,
-            species=species, view_angle_deg=view_angle_deg,
+            n_u=n_u, n_l=n_l, B=B, Ne_m3=Ne_m3, Te_eV=Te_eV, Ti_eV=Ti_eV,
+            species=species, theta_deg=theta_deg,
         )
         t0 = time.time()
         lp_ffm.compute_ffm_profile(
@@ -103,8 +103,8 @@ def _make_figure(n_u, num_f=60, num_mu=11, include_ffm=True,
             sdt_bin_tol=None,
             numerical_inversion=False,
             interference_diagnostics=ffm_diagnostics,
-            interference_group_tolerance_ev=group_tolerance_ev,
-            interference_group_width_tolerance_ev=group_width_tolerance_ev,
+            interference_group_tolerance_eV=group_tolerance_eV,
+            interference_group_width_tolerance_eV=group_width_tolerance_eV,
             interference_group_profile_rtol=group_profile_rtol,
         )
         ffm_profile = lp_ffm.profile
@@ -146,8 +146,8 @@ def _make_figure(n_u, num_f=60, num_mu=11, include_ffm=True,
         f'{line_name} ($n={n_u}\\to2$), PPP impact-limit collision operator '
         '(intra-shell closure)\n'
         f'$n_e = {Ne_m3:.2g}$ m$^{{-3}}$,  '
-        f'$T_i = {Ti_ev:.3g}$ eV,  $T_e = {Te_ev:.3g}$ eV\n'
-        f'$B = {B:.3g}$ T,  $\\theta = {view_angle_deg:.3g}$°'
+        f'$T_i = {Ti_eV:.3g}$ eV,  $T_e = {Te_eV:.3g}$ eV\n'
+        f'$B = {B:.3g}$ T,  $\\theta = {theta_deg:.3g}$°'
     )
 
     cmp_funcs = {
@@ -162,8 +162,8 @@ def _make_figure(n_u, num_f=60, num_mu=11, include_ffm=True,
         try:
             t0 = time.time()
             profile = func(
-                wl_cmp_nm, n_u, n_l, B, Ne_m3, Te_ev, Ti_ev,
-                view_angle_deg=view_angle_deg, species=species,
+                wl_cmp_nm, n_u, n_l, B, Ne_m3, Te_eV, Ti_eV,
+                theta_deg=theta_deg, species=species,
             )
             print(f'{name}: {time.time() - t0:.3g} sec')
             profile_norm = profile / profile.max()
@@ -219,7 +219,7 @@ def _make_figure(n_u, num_f=60, num_mu=11, include_ffm=True,
 
 
 def run(save_path=None, *, num_f=60, num_mu=11, include_ffm=True,
-        group_tolerance_ev=None, group_width_tolerance_ev=None,
+        group_tolerance_eV=None, group_width_tolerance_eV=None,
         group_profile_rtol=1e-3):
     """Generate separate PPP intra-shell D-alpha and D-gamma figures."""
     if save_path:
@@ -232,8 +232,8 @@ def run(save_path=None, *, num_f=60, num_mu=11, include_ffm=True,
         for n_u, path in zip((3, 5), (alpha_path, gamma_path)):
             fig = _make_figure(
                 n_u, num_f=num_f, num_mu=num_mu, include_ffm=include_ffm,
-                group_tolerance_ev=group_tolerance_ev,
-                group_width_tolerance_ev=group_width_tolerance_ev,
+                group_tolerance_eV=group_tolerance_eV,
+                group_width_tolerance_eV=group_width_tolerance_eV,
                 group_profile_rtol=group_profile_rtol)
             fig.savefig(path, dpi=200)
             print(f'saved figure to {path}')
@@ -242,8 +242,8 @@ def run(save_path=None, *, num_f=60, num_mu=11, include_ffm=True,
         figures = [
             _make_figure(
                 n_u, num_f=num_f, num_mu=num_mu, include_ffm=include_ffm,
-                group_tolerance_ev=group_tolerance_ev,
-                group_width_tolerance_ev=group_width_tolerance_ev,
+                group_tolerance_eV=group_tolerance_eV,
+                group_width_tolerance_eV=group_width_tolerance_eV,
                 group_profile_rtol=group_profile_rtol)
             for n_u in (3, 5)
         ]
@@ -266,10 +266,10 @@ if __name__ == '__main__':
         '--static-only', action='store_true',
         help='skip the PPP intra-shell FFM calculation')
     parser.add_argument(
-        '--group-tolerance-ev', type=float,
+        '--group-tolerance-ev', dest='group_tolerance_eV', type=float,
         help='experimental complex-SDT frequency grouping tolerance [eV]')
     parser.add_argument(
-        '--group-width-tolerance-ev', type=float,
+        '--group-width-tolerance-ev', dest='group_width_tolerance_eV', type=float,
         help='experimental complex-SDT width grouping tolerance [eV]')
     parser.add_argument(
         '--group-profile-rtol', type=float, default=1e-3,
@@ -282,7 +282,7 @@ if __name__ == '__main__':
         num_f=args.num_f,
         num_mu=args.num_mu,
         include_ffm=not args.static_only,
-        group_tolerance_ev=args.group_tolerance_ev,
-        group_width_tolerance_ev=args.group_width_tolerance_ev,
+        group_tolerance_eV=args.group_tolerance_eV,
+        group_width_tolerance_eV=args.group_width_tolerance_eV,
         group_profile_rtol=args.group_profile_rtol,
     )

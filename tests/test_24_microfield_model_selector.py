@@ -13,11 +13,11 @@ import pytest
 from starkzee.microfield import microfield_quadrature
 from starkzee.static_profile import calculate_static_profile
 from starkzee.ffm import calculate_ffm_profile
-from starkzee.utils import wavelength_nm_to_energy_ev
+from starkzee.utils import wavelength_nm_to_energy_eV
 
 
-def test_potekhin_requires_ti_ev():
-    with pytest.raises(ValueError, match="Ti_ev"):
+def test_potekhin_requires_ti_eV():
+    with pytest.raises(ValueError, match="Ti_eV"):
         microfield_quadrature(1e19, 5.0, num_points=10, microfield_model='potekhin')
 
 
@@ -30,7 +30,7 @@ def test_selector_changes_quadrature_weights():
     Ne, Te, Ti = 1e19, 5.0, 5.0
     _, w_hooper = microfield_quadrature(Ne, Te, num_points=20, microfield_model='hooper')
     _, w_holtsmark = microfield_quadrature(Ne, Te, num_points=20, microfield_model='holtsmark')
-    _, w_potekhin = microfield_quadrature(Ne, Te, num_points=20, microfield_model='potekhin', Ti_ev=Ti)
+    _, w_potekhin = microfield_quadrature(Ne, Te, num_points=20, microfield_model='potekhin', Ti_eV=Ti)
 
     assert not np.allclose(w_hooper, w_holtsmark)
     assert not np.allclose(w_hooper, w_potekhin)
@@ -43,10 +43,10 @@ def test_static_profile_reaches_potekhin_selector():
     """calculate_static_profile's microfield_model kwarg must actually reach
     microfield_quadrature, not just be silently accepted and ignored."""
     Ne, Te, Ti = 1e20, 5.0, 5.0
-    E = wavelength_nm_to_energy_ev(np.linspace(654, 658, 500))
+    E = wavelength_nm_to_energy_eV(np.linspace(654, 658, 500))
 
-    common = dict(n_u=3, n_l=2, Z=1, B=1.0, Ne_m3=Ne, Te_ev=Te, energies_ev=E,
-                  num_f=10, num_mu=4, Ti_ev=Ti)
+    common = dict(n_u=3, n_l=2, Z=1, B=1.0, Ne_m3=Ne, Te_eV=Te, energies_eV=E,
+                  num_f=10, num_mu=4, Ti_eV=Ti)
 
     pi_default, sp_default, sm_default = calculate_static_profile(**common)
     pi_potekhin, sp_potekhin, sm_potekhin = calculate_static_profile(
@@ -59,10 +59,10 @@ def test_static_profile_reaches_potekhin_selector():
 
 def test_ffm_profile_reaches_potekhin_selector():
     Ne, Te, Ti = 1e20, 5.0, 5.0
-    E = wavelength_nm_to_energy_ev(np.linspace(654, 658, 500))
+    E = wavelength_nm_to_energy_eV(np.linspace(654, 658, 500))
 
-    common = dict(n_u=3, n_l=2, Z=1, B=1.0, Ne_m3=Ne, Te_ev=Te, Ti_ev=Ti,
-                  A_ion=1, energies_ev=E, num_f=10, num_mu=4)
+    common = dict(n_u=3, n_l=2, Z=1, B=1.0, Ne_m3=Ne, Te_eV=Te, Ti_eV=Ti,
+                  A_ion=1, energies_eV=E, num_f=10, num_mu=4)
 
     pi_default, sp_default, sm_default = calculate_ffm_profile(**common)
     pi_potekhin, sp_potekhin, sm_potekhin = calculate_ffm_profile(

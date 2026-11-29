@@ -12,7 +12,7 @@ from starkzee.line_profile import LineProfile
 
 
 def test_e0_empirical_none_with_analytical_opt_out():
-    lp = LineProfile(n_u=3, n_l=2, B=1.0, Ne_m3=1e19, Te_ev=5.0, species='H')
+    lp = LineProfile(n_u=3, n_l=2, B=1.0, Ne_m3=1e19, Te_eV=5.0, species='H')
     assert lp.E0_empirical is None
     lp.compute_profile(np.linspace(650, 665, 200), grid_type='wavelength_nm',
                        use_empirical_data=False)
@@ -21,7 +21,7 @@ def test_e0_empirical_none_with_analytical_opt_out():
 
 
 def test_e0_empirical_populated_and_close_to_analytic():
-    lp = LineProfile(n_u=3, n_l=2, B=1.0, Ne_m3=1e19, Te_ev=5.0, species='H')
+    lp = LineProfile(n_u=3, n_l=2, B=1.0, Ne_m3=1e19, Te_eV=5.0, species='H')
     lp.compute_profile(np.linspace(650, 665, 200), grid_type='wavelength_nm',
                         use_empirical_data=True, atom='H')
 
@@ -40,17 +40,17 @@ def test_e0_empirical_populated_and_close_to_analytic():
 
 def test_e0_empirical_unknown_shell_raises():
     """n=20 is beyond the bundled fine_structure=False (shell-averaged) H
-    data (n<=12), so _empirical_gross_structure_energy_ev's own lookup must
+    data (n<=12), so _empirical_gross_structure_energy_eV's own lookup must
     raise -- distinct from calculate_static_profile's separate fine_structure=True
     lookup, which has a narrower range (n<=8) and would raise first for a
     smaller out-of-range n."""
-    from starkzee.line_profile import _empirical_gross_structure_energy_ev
+    from starkzee.line_profile import _empirical_gross_structure_energy_eV
     with pytest.raises(ValueError, match="No empirical"):
-        _empirical_gross_structure_energy_ev(20, 2, 'H')
+        _empirical_gross_structure_energy_eV(20, 2, 'H')
 
 
 def test_e0_empirical_via_ffm():
-    lp = LineProfile(n_u=3, n_l=2, B=1.0, Ne_m3=1e19, Te_ev=5.0, Ti_ev=5.0, species='H')
+    lp = LineProfile(n_u=3, n_l=2, B=1.0, Ne_m3=1e19, Te_eV=5.0, Ti_eV=5.0, species='H')
     lp.compute_ffm_profile(np.linspace(650, 665, 200), grid_type='wavelength_nm',
                             use_empirical_data=True, atom='H')
     assert lp.E0_empirical is not None

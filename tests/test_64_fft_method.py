@@ -144,7 +144,7 @@ def test_fft_method_on_nonuniform_grid():
     grid = E0 + np.sort(np.random.default_rng(3).uniform(-3e-3, 3e-3, 400))
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
-        kw = dict(Ti_ev=5.0, num_f=8, num_mu=3)
+        kw = dict(Ti_eV=5.0, num_f=8, num_mu=3)
         exact = np.array(calculate_static_profile(3, 2, 1, 5.0, 1e20, 5.0, grid, **kw))
         fft = np.array(calculate_static_profile(3, 2, 1, 5.0, 1e20, 5.0, grid, method="fft", **kw))
     assert _err(fft, exact) < 1e-6          # both interpolate from uniform work grids

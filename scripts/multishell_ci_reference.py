@@ -42,9 +42,9 @@ def main():
                         help="electric-field magnitude [V/m]; default is F0 at --Ne")
     parser.add_argument("--Ne", type=float, default=1e23,
                         help="density used only to obtain F0 when --F is omitted [m^-3]")
-    parser.add_argument("--window-ev", type=float, default=0.2,
+    parser.add_argument("--window-ev", dest="window_eV", type=float, default=0.2,
                         help="target-line half-window [eV]")
-    parser.add_argument("--energy-tol-ev", type=float, required=True,
+    parser.add_argument("--energy-tol-ev", dest="energy_tol_eV", type=float, required=True,
                         help="tracked-branch absolute convergence tolerance [eV]")
     parser.add_argument("--gf-rel-tol", type=float, required=True,
                         help="target and total gf relative convergence tolerance")
@@ -56,11 +56,11 @@ def main():
     try:
         report = multishell_convergence_report(
             target_n=args.target_n, lower_n=args.lower_n, Z=args.Z,
-            B=args.B, field=field, half_width_ev=args.window_ev,
+            B=args.B, field=field, half_width_eV=args.window_eV,
             max_lower_padding=args.max_lower_padding,
             max_upper_padding=args.max_upper_padding,
             angles_deg=args.angles,
-            energy_tolerance_ev=args.energy_tol_ev,
+            energy_tolerance_eV=args.energy_tol_eV,
             gf_relative_tolerance=args.gf_rel_tol,
         )
     except ValueError as exc:
@@ -73,7 +73,7 @@ def main():
         print(
             f"{row['lower_padding']:5d} {row['upper_padding']:5d} "
             f"{row['angle_deg']:5.1f} {row['dimension']:9d} "
-            f"{convergence['tracked_energy_abs_error_ev']:.6e} "
+            f"{convergence['tracked_energy_abs_error_eV']:.6e} "
             f"{convergence['gf_target_relative_error']:.6e} "
             f"{convergence['gf_total_relative_error']:.6e} "
             f"{str(convergence['passed']).lower()}"

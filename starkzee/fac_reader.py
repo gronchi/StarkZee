@@ -95,7 +95,7 @@ def read_fac_levels(path):
         raise ValueError("FAC level table must be verbose (PrintTable(..., 1))")
     if i < len(lines) and lines[i].startswith("E0"):
         index, energy = lines[i].split("=", 1)[1].split(",")
-        head["E0_index"], head["E0_ev"] = int(index), float(energy)
+        head["E0_index"], head["E0_eV"] = int(index), float(energy)
         i += 1
     levels = []
     for block, rows in _blocks(lines, i):
@@ -106,7 +106,7 @@ def read_fac_levels(path):
                 raise ValueError(f"short FAC level row: {row!r}")
             ilev, _, energy, p, vnl, twoj = int(a[0]), a[1], float(a[2]), int(a[3]), int(a[4]), int(a[5])
             rest = a[6:]
-            levels.append(JLevel(index=ilev, energy_ev=energy, two_j=twoj, parity=-1 if p else 1,
+            levels.append(JLevel(index=ilev, energy_eV=energy, two_j=twoj, parity=-1 if p else 1,
                                  configuration=rest[1] if len(rest) > 1 else "",
                                  label=rest[2] if len(rest) > 2 else (rest[-1] if rest else ""),
                                  n_valence=vnl // 100, l_valence=vnl % 100, nele=nele))
@@ -128,8 +128,8 @@ def read_fac_transitions(path):
         if ncol not in (8, 10):
             raise ValueError(f"unexpected number of columns ({ncol}) in FAC transition table")
         uta = ncol == 10
-        cols = dict(upper=0, upper_2J=1, lower=2, lower_2J=3, energy_ev=4)
-        cols.update(dict(sdev_ev=5, gf=6, rate_s=7, M=8, ci=9) if uta else dict(gf=5, rate_s=6, M=7))
+        cols = dict(upper=0, upper_2J=1, lower=2, lower_2J=3, energy_eV=4)
+        cols.update(dict(sdev_eV=5, gf=6, rate_s=7, M=8, ci=9) if uta else dict(gf=5, rate_s=6, M=7))
         out = {k: int(v) if k in ("NELE", "NTRANS", "MULTIP", "GAUGE", "MODE") else v
                for k, v in block.items()}
         out["uta"] = uta
@@ -196,7 +196,7 @@ def read_fac(lev_path, tr_path=None, gf_rtol=1e-4, g_factors=None):
         levels = [dataclasses.replace(lv, g_J=float(g_factors[lv.index])) if lv.index in g_factors else lv
                   for lv in levels]
     data = LevelData(levels={lv.index: lv for lv in levels}, source=f"FAC {head['FAC']}: {Path(lev_path).name}",
-                     Z=head["Z"], reference_energy_ev=head.get("E0_ev"))
+                     Z=head["Z"], reference_energy_eV=head.get("E0_eV"))
     if g_factors == "jj":
         data.notes.append("g_J estimated in pure jj coupling from the level names (mixing ignored)")
     if tr_path is None:
@@ -211,7 +211,7 @@ def read_fac(lev_path, tr_path=None, gf_rtol=1e-4, g_factors=None):
             data.notes.append("MULTIP = 0: unsigned magnitudes from gf (all multipoles summed)")
         for k in range(len(b["gf"])):
             lo, up = int(b["lower"][k]), int(b["upper"][k])
-            de, gf, M = float(b["energy_ev"][k]), float(b["gf"][k]), float(b["M"][k])
+            de, gf, M = float(b["energy_eV"][k]), float(b["gf"][k]), float(b["M"][k])
             if m == -1:
                 implied = M * M * (de / HARTREE_EV) / 3.0
                 if not np.isclose(implied, gf, rtol=gf_rtol, atol=0.0):
@@ -221,5 +221,5 @@ def read_fac(lev_path, tr_path=None, gf_rtol=1e-4, g_factors=None):
             else:
                 reduced, signed = reduced_from_gf(gf, de), False
             data.e1.append(E1Element(lo, up, reduced, signed, gf=gf, rate_s=float(b["rate_s"][k]),
-                                     energy_ev=de))
+                                     energy_eV=de))
     return data.validate() if all(t.signed for t in data.e1) else data

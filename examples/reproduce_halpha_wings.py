@@ -44,12 +44,12 @@ import sys, os
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
 
 from starkzee.static_profile import calculate_static_profile
-from starkzee.utils import reduced_mass_rydberg_ev, BOHR_MAGNETON_EV_T
+from starkzee.utils import reduced_mass_rydberg_eV, BOHR_MAGNETON_EV_T
 
 # ── parameters ───────────────────────────────────────────────────────────────
 Z, n_u, n_l = 1, 3, 2
 Ne, Te      = 1e17, 5.0
-E0          = (Z**2) * reduced_mass_rydberg_ev(Z, 1) * (1.0/n_l**2 - 1.0/n_u**2)
+E0          = (Z**2) * reduced_mass_rydberg_eV(Z, 1) * (1.0/n_l**2 - 1.0/n_u**2)
 
 # Fine energy grid — wide enough to cover both σ± at B=1000 T
 DET_HALF = 0.10          # ±100 meV
@@ -65,13 +65,13 @@ for B in [500.0, 1000.0]:
         n_u, n_l, Z, B, Ne, Te, energies,
         num_f=30, num_mu=8,
         use_screening=True, quadratic_zeeman=False,
-        frequency_dependent_width=False, Ti_ev=Te)
+        frequency_dependent_width=False, Ti_eV=Te)
     print("done.  With QZ …", end=" ", flush=True)
     pi_yq, sp_yq, sm_yq = calculate_static_profile(
         n_u, n_l, Z, B, Ne, Te, energies,
         num_f=30, num_mu=8,
         use_screening=True, quadratic_zeeman=True,
-        frequency_dependent_width=False, Ti_ev=Te)
+        frequency_dependent_width=False, Ti_eV=Te)
     print("done.")
     results[B] = dict(
         pi_nq=pi_nq, sp_nq=sp_nq, sm_nq=sm_nq,

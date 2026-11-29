@@ -25,19 +25,19 @@ densities = np.geomspace(1e19, 1e21, 9)
 
 table = StaticProfileTable(3, 2, 1, B, (densities[0], densities[-1]), num_f=30)
 t0 = time.perf_counter()
-scan = [table.profile(grid, ne, Te, Ti_ev=Ti) for ne in densities]
+scan = [table.profile(grid, ne, Te, Ti_eV=Ti) for ne in densities]
 t_table = time.perf_counter() - t0
 t0 = time.perf_counter()
-scan_fft = [table.profile(grid, ne, Te, Ti_ev=Ti, method="fft") for ne in densities]
+scan_fft = [table.profile(grid, ne, Te, Ti_eV=Ti, method="fft") for ne in densities]
 t_fft = time.perf_counter() - t0
 t0 = time.perf_counter()
-direct = [calculate_static_profile(3, 2, 1, B, ne, Te, grid, num_f=30, Ti_ev=Ti) for ne in densities]
+direct = [calculate_static_profile(3, 2, 1, B, ne, Te, grid, num_f=30, Ti_eV=Ti) for ne in densities]
 t_direct = time.perf_counter() - t0
 
 print(f"{len(densities)} densities: table {t_table:.2f} s (first pass fills the cache, "
       f"{table.cached_points} nodes), table + fft {t_fft:.2f} s, independent calls {t_direct:.2f} s")
 for ne, a, b in zip(densities, scan, direct):
-    ref = calculate_static_profile(3, 2, 1, B, ne, Te, grid, num_f=300, Ti_ev=Ti)
+    ref = calculate_static_profile(3, 2, 1, B, ne, Te, grid, num_f=300, Ti_eV=Ti)
     peak = np.max(ref)
     print(f"  n_e = {ne:.1e} m^-3: quadrature error (vs num_f=300) table {np.max(np.abs(np.array(a) - ref)) / peak:.1e}, "
           f"standard {np.max(np.abs(np.array(b) - ref)) / peak:.1e}")

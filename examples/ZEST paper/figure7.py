@@ -15,9 +15,9 @@ import matplotlib.ticker as ticker
 
 from starkzee.ffm import calculate_ffm_profile
 from starkzee.utils import (
-    reduced_mass_rydberg_ev,
-    energy_ev_to_wavenumber_cm,
-    wavenumber_cm_to_energy_ev,
+    reduced_mass_rydberg_eV,
+    energy_eV_to_wavenumber_cm,
+    wavenumber_cm_to_energy_eV,
 )
 
 
@@ -58,13 +58,13 @@ def simulate_figure7():
     n_u, n_l, Z = 3, 1, 1
     ne = 1e23   # m^-3
 
-    E0_ev = Z**2 * reduced_mass_rydberg_ev(Z, 1) * (1.0/n_l**2 - 1.0/n_u**2)
-    E0_cm = energy_ev_to_wavenumber_cm(E0_ev)
+    E0_eV = Z**2 * reduced_mass_rydberg_eV(Z, 1) * (1.0/n_l**2 - 1.0/n_u**2)
+    E0_cm = energy_eV_to_wavenumber_cm(E0_eV)
 
     wavenumbers_calc = np.linspace(-600.0, 600.0, 1200)   # cm^-1
-    energies_ev = wavenumber_cm_to_energy_ev(E0_cm + wavenumbers_calc)
+    energies_eV = wavenumber_cm_to_energy_eV(E0_cm + wavenumbers_calc)
 
-    wn_per_ev = energy_ev_to_wavenumber_cm(1.0)
+    wn_per_eV = energy_eV_to_wavenumber_cm(1.0)
 
     temperatures = [1.0, 10.0, 100.0]
     profiles = {}
@@ -73,13 +73,13 @@ def simulate_figure7():
         print(f"  T = {T} eV ...")
         pi, sp, sm = calculate_ffm_profile(
             n_u=n_u, n_l=n_l, Z=Z, B=0.0,
-            Ne_m3=ne, Te_ev=T, Ti_ev=T, A_ion=1,
-            energies_ev=energies_ev,
+            Ne_m3=ne, Te_eV=T, Ti_eV=T, A_ion=1,
+            energies_eV=energies_eV,
             num_f=800, num_mu=6,
             use_screening=False,
             electron_model='zest',
         )
-        I_cm = (pi + sp + sm) / wn_per_ev
+        I_cm = (pi + sp + sm) / wn_per_eV
         area = np.trapezoid(I_cm, wavenumbers_calc)
         profiles[T] = I_cm / area
         print(f"    area = {area:.5e},  peak = {np.max(profiles[T]):.5e}")

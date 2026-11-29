@@ -7,7 +7,7 @@ import pytest
 from starkzee.he_i import he_i_4471, load_he_i_triplets, singlet_triplet_coupling
 from starkzee.ls_radiator import LSTerm, LSTransition
 from starkzee.static_profile import calculate_static_profile
-from starkzee.utils import energy_ev_to_wavenumber_cm
+from starkzee.utils import energy_eV_to_wavenumber_cm
 
 NIST_4 = ("4s 3S", "4p 3P", "4d 3D", "4f 3F", "4s 1S", "4p 1P", "4d 1D", "4f 1F")
 
@@ -19,7 +19,7 @@ def data():
 
 def _upper_levels_cm(r):
     e = np.linalg.eigvalsh(r.upper.H0)
-    return energy_ev_to_wavenumber_cm(e + r.upper.E_ref)
+    return energy_eV_to_wavenumber_cm(e + r.upper.E_ref)
 
 
 def test_coupling_fit_reproduces_both_observed_levels(data):
@@ -53,12 +53,12 @@ def test_4f_j3_levels_are_close_to_equal_singlet_triplet_mixtures(B):
 
 def test_singlets_leave_the_statistically_populated_profile_unchanged():
     grid = np.linspace(2.7718, 2.7740, 1101)            # 447.0-447.3 nm in eV
-    kw = dict(Ne_m3=1e21, Te_ev=5.0, energies_ev=grid, num_f=8, num_mu=3, frequency_dependent_width=False)
+    kw = dict(Ne_m3=1e21, Te_eV=5.0, energies_eV=grid, num_f=8, num_mu=3, frequency_dependent_width=False)
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
-        a = sum(calculate_static_profile(4, 2, 1, 0.0, radiator=he_i_4471(0.0, singlets=True, electron_widths_ev=(2e-5, 0)), **kw))
+        a = sum(calculate_static_profile(4, 2, 1, 0.0, radiator=he_i_4471(0.0, singlets=True, electron_widths_eV=(2e-5, 0)), **kw))
         b = sum(calculate_static_profile(4, 2, 1, 0.0, radiator=he_i_4471(0.0, singlets=False,
-                                                                            electron_widths_ev=(2e-5, 0)), **kw))
+                                                                            electron_widths_eV=(2e-5, 0)), **kw))
     # equal sublevel populations: the mixing shares the 3F strength between levels 0.024 cm^-1 apart
     assert np.trapezoid(a, grid) == pytest.approx(np.trapezoid(b, grid), rel=3e-3)
     np.testing.assert_allclose(a, b, rtol=0, atol=1e-2 * np.max(b))

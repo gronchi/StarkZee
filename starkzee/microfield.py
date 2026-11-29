@@ -57,7 +57,7 @@ def calculate_holtsmark_field(Ne_m3, Z_bar=1.0):
     return F0 * (2.0 * np.pi * (4.0 / 15.0) ** (2.0 / 3.0)) / (4.0 * np.pi / 3.0) ** (2.0 / 3.0)
 
 
-def calculate_debye_length(Te_ev, Ne_m3):
+def calculate_debye_length(Te_eV, Ne_m3):
     """Return the electron Debye screening length λ_D [m].
 
     The Debye length characterizes the spatial scale over which the plasma
@@ -67,7 +67,7 @@ def calculate_debye_length(Te_ev, Ne_m3):
 
     Parameters
     ----------
-    Te_ev : float
+    Te_eV : float
         Electron temperature [eV].
     Ne_m3 : float
         Electron number density [m⁻³].
@@ -77,11 +77,11 @@ def calculate_debye_length(Te_ev, Ne_m3):
     float
         Debye length [m].
     """
-    lambda_D = np.sqrt(EPSILON_0 * Te_ev / (Ne_m3 * E_CHARGE))
+    lambda_D = np.sqrt(EPSILON_0 * Te_eV / (Ne_m3 * E_CHARGE))
     return lambda_D
 
 
-def calculate_multispecies_debye_length(Te_ev, Ne_m3, species_charges=None, species_concentrations=None):
+def calculate_multispecies_debye_length(Te_eV, Ne_m3, species_charges=None, species_concentrations=None):
     """Return the multi-species Debye length λ_D [m].
 
     Extends the single-species Debye length to a plasma containing multiple ion
@@ -96,7 +96,7 @@ def calculate_multispecies_debye_length(Te_ev, Ne_m3, species_charges=None, spec
 
     Parameters
     ----------
-    Te_ev : float
+    Te_eV : float
         Electron (and ion) temperature [eV].  The formula assumes T_e = T_i.
     Ne_m3 : float
         Electron number density [m⁻³].
@@ -112,21 +112,21 @@ def calculate_multispecies_debye_length(Te_ev, Ne_m3, species_charges=None, spec
         Multi-species Debye length [m].
     """
     if species_charges is None or species_concentrations is None:
-        return calculate_debye_length(Te_ev, Ne_m3)
+        return calculate_debye_length(Te_eV, Ne_m3)
 
     sum_term = sum(x * z**2 for x, z in zip(species_concentrations, species_charges))
-    lambda_D = np.sqrt(EPSILON_0 * Te_ev / (Ne_m3 * E_CHARGE * (1.0 + sum_term)))
+    lambda_D = np.sqrt(EPSILON_0 * Te_eV / (Ne_m3 * E_CHARGE * (1.0 + sum_term)))
     return lambda_D
 
 
-def calculate_coupling_parameter(Z_bar, Ti_ev, R_ii):
+def calculate_coupling_parameter(Z_bar, Ti_eV, R_ii):
     """Return the ion-ion coupling parameter Gamma_ii.
 
     Parameters
     ----------
     Z_bar : float
         Average ion charge.
-    Ti_ev : float
+    Ti_eV : float
         Ion temperature [eV].
     R_ii : float
         Wigner-Seitz radius [m].
@@ -136,7 +136,7 @@ def calculate_coupling_parameter(Z_bar, Ti_ev, R_ii):
     float
         Ion-ion coupling parameter.
     """
-    return (Z_bar**2 * E_CHARGE) / (4.0 * np.pi * EPSILON_0 * Ti_ev * R_ii)
+    return (Z_bar**2 * E_CHARGE) / (4.0 * np.pi * EPSILON_0 * Ti_eV * R_ii)
 
 
 def _holtsmark_integrand(y, beta):
@@ -591,10 +591,10 @@ def potekhin_distribution(beta, gamma, s=0.0, charged=True):
     return res
 
 
-def microfield_quadrature(Ne_m3, Te_ev, num_points=50, max_beta=10.0, use_screening=True,
+def microfield_quadrature(Ne_m3, Te_eV, num_points=50, max_beta=10.0, use_screening=True,
                           species_charges=None, species_concentrations=None, custom_table_path=None,
                           charged=None, emitter_charge=None, Z_bar=1.0,
-                          microfield_model=None, Ti_ev=None):
+                          microfield_model=None, Ti_eV=None):
     """Build a quadrature grid of plasma electric microfield magnitudes and weights.
 
     Discretizes the microfield integral ∫ W(F) dF over a uniform grid of
@@ -619,8 +619,8 @@ def microfield_quadrature(Ne_m3, Te_ev, num_points=50, max_beta=10.0, use_screen
       moderate-to-strong screening).
     - **Potekhin** (``microfield_model='potekhin'``): the Potekhin, Chabrier &
       Gilles (2002) screened/unscreened fit (see :func:`potekhin_distribution`),
-      requires ``Ti_ev``. The ion-ion coupling parameter Γ and screening
-      parameter s are derived from ``Ne_m3``, ``Te_ev``, ``Ti_ev``, and
+      requires ``Ti_eV``. The ion-ion coupling parameter Γ and screening
+      parameter s are derived from ``Ne_m3``, ``Te_eV``, ``Ti_eV``, and
       ``Z_bar`` via :func:`calculate_coupling_parameter` and the electron
       Debye length; ``charged`` selects the charged- vs. neutral-radiator fit
       as for the other models.
@@ -633,7 +633,7 @@ def microfield_quadrature(Ne_m3, Te_ev, num_points=50, max_beta=10.0, use_screen
     ----------
     Ne_m3 : float
         Electron number density [m⁻³].
-    Te_ev : float
+    Te_eV : float
         Electron temperature [eV].  Used to compute the Debye length when
         ``use_screening=True``.
     num_points : int, optional
@@ -677,7 +677,7 @@ def microfield_quadrature(Ne_m3, Te_ev, num_points=50, max_beta=10.0, use_screen
         over ``use_screening`` (though ``custom_table_path``, if also given,
         still takes priority -- pass ``microfield_model='custom'`` together
         with ``custom_table_path`` if you want that priority made explicit).
-    Ti_ev : float, optional
+    Ti_eV : float, optional
         Ion temperature [eV]. Required when ``microfield_model='potekhin'``
         (used for the ion-ion coupling parameter Γ); ignored otherwise.
 
@@ -708,21 +708,21 @@ def microfield_quadrature(Ne_m3, Te_ev, num_points=50, max_beta=10.0, use_screen
     """
     if num_points < 2:
         raise ValueError('Positive finite density, temperature, charge and max_beta, and num_points >= 2 required.')
-    charged, microfield_model, Ti_ev, sc, scc = _resolve_microfield_args(
-        Ne_m3, Te_ev, max_beta, use_screening, species_charges, species_concentrations,
-        custom_table_path, charged, emitter_charge, Z_bar, microfield_model, Ti_ev)
+    charged, microfield_model, Ti_eV, sc, scc = _resolve_microfield_args(
+        Ne_m3, Te_eV, max_beta, use_screening, species_charges, species_concentrations,
+        custom_table_path, charged, emitter_charge, Z_bar, microfield_model, Ti_eV)
     backend = _microfield_quadrature_impl.__wrapped__ if custom_table_path is not None else _microfield_quadrature_impl
-    fields, weights = backend(Ne_m3, Te_ev, num_points, max_beta,
+    fields, weights = backend(Ne_m3, Te_eV, num_points, max_beta,
                                        use_screening, sc, scc, custom_table_path, charged, Z_bar,
-                                       microfield_model, Ti_ev)
+                                       microfield_model, Ti_eV)
     return fields.copy(), weights.copy()
 
 
-def _resolve_microfield_args(Ne_m3, Te_ev, max_beta, use_screening, species_charges,
+def _resolve_microfield_args(Ne_m3, Te_eV, max_beta, use_screening, species_charges,
                              species_concentrations, custom_table_path, charged, emitter_charge,
-                             Z_bar, microfield_model, Ti_ev):
+                             Z_bar, microfield_model, Ti_eV):
     """Validate the microfield arguments and resolve the defaults (charged, model, Ti)."""
-    if (not np.isfinite(Ne_m3) or Ne_m3 <= 0 or not np.isfinite(Te_ev) or Te_ev <= 0
+    if (not np.isfinite(Ne_m3) or Ne_m3 <= 0 or not np.isfinite(Te_eV) or Te_eV <= 0
             or not np.isfinite(Z_bar) or Z_bar <= 0
             or not np.isfinite(max_beta) or max_beta <= 0):
         raise ValueError('Positive finite density, temperature, charge and max_beta, and num_points >= 2 required.')
@@ -733,20 +733,20 @@ def _resolve_microfield_args(Ne_m3, Te_ev, max_beta, use_screening, species_char
         charged = bool(emitter_charge) if emitter_charge is not None else False
     if microfield_model is None and custom_table_path is None:
         microfield_model = 'potekhin' if use_screening else 'holtsmark'
-        if use_screening and Ti_ev is None:
-            warnings.warn('Default screened microfield uses Potekhin with Ti_ev=Te_ev; '
-                          'supply Ti_ev to avoid the equal-temperature assumption.', UserWarning, stacklevel=3)
-            Ti_ev = Te_ev
-    if microfield_model == 'potekhin' and Ti_ev is not None and (not np.isfinite(Ti_ev) or Ti_ev <= 0):
-        raise ValueError('Potekhin requires finite Ti_ev > 0.')
+        if use_screening and Ti_eV is None:
+            warnings.warn('Default screened microfield uses Potekhin with Ti_eV=Te_eV; '
+                          'supply Ti_eV to avoid the equal-temperature assumption.', UserWarning, stacklevel=3)
+            Ti_eV = Te_eV
+    if microfield_model == 'potekhin' and Ti_eV is not None and (not np.isfinite(Ti_eV) or Ti_eV <= 0):
+        raise ValueError('Potekhin requires finite Ti_eV > 0.')
     sc  = tuple(species_charges)       if species_charges       is not None else None
     scc = tuple(species_concentrations) if species_concentrations is not None else None
-    return charged, microfield_model, Ti_ev, sc, scc
+    return charged, microfield_model, Ti_eV, sc, scc
 
 
-def _microfield_density(beta_grid, Ne_m3, Te_ev, use_screening, species_charges,
+def _microfield_density(beta_grid, Ne_m3, Te_eV, use_screening, species_charges,
                         species_concentrations, custom_table_path, charged, Z_bar,
-                        microfield_model=None, Ti_ev=None):
+                        microfield_model=None, Ti_eV=None):
     """Unnormalized microfield density W(beta) on beta_grid (beta = F / F_H)."""
     F0, re = calculate_normal_field(Ne_m3, Z_bar)
     w_grid = None
@@ -768,16 +768,16 @@ def _microfield_density(beta_grid, Ne_m3, Te_ev, use_screening, species_charges,
         if model == 'holtsmark':
             w_grid = holtsmark_distribution(beta_grid)
         elif model == 'hooper':
-            lambda_D = calculate_multispecies_debye_length(Te_ev, Ne_m3, species_charges, species_concentrations)
+            lambda_D = calculate_multispecies_debye_length(Te_eV, Ne_m3, species_charges, species_concentrations)
             a = re / lambda_D
             w_grid = hooper_distribution(beta_grid, a, charged=charged) if a > 0 else holtsmark_distribution(beta_grid)
         elif model == 'potekhin':
-            if Ti_ev is None:
+            if Ti_eV is None:
                 raise ValueError(
-                    "microfield_model='potekhin' requires Ti_ev (ion temperature) "
+                    "microfield_model='potekhin' requires Ti_eV (ion temperature) "
                     "to compute the ion-ion coupling parameter Gamma.")
-            gamma = calculate_coupling_parameter(Z_bar, Ti_ev, re)
-            lambda_e = calculate_debye_length(Te_ev, Ne_m3)
+            gamma = calculate_coupling_parameter(Z_bar, Ti_eV, re)
+            lambda_e = calculate_debye_length(Te_eV, Ne_m3)
             s = re / lambda_e
             w_grid = potekhin_distribution(beta_grid, gamma, s=s, charged=charged)
         elif model == 'custom':
@@ -790,7 +790,7 @@ def _microfield_density(beta_grid, Ne_m3, Te_ev, use_screening, species_charges,
 
     if w_grid is None:
         if use_screening:
-            lambda_D = calculate_multispecies_debye_length(Te_ev, Ne_m3, species_charges, species_concentrations)
+            lambda_D = calculate_multispecies_debye_length(Te_eV, Ne_m3, species_charges, species_concentrations)
             a = re / lambda_D
         else:
             a = 0.0
@@ -802,10 +802,10 @@ def _microfield_density(beta_grid, Ne_m3, Te_ev, use_screening, species_charges,
     return w_grid
 
 
-def microfield_weights(fields, Ne_m3, Te_ev, max_beta=10.0, use_screening=True,
+def microfield_weights(fields, Ne_m3, Te_eV, max_beta=10.0, use_screening=True,
                        species_charges=None, species_concentrations=None, custom_table_path=None,
                        charged=None, emitter_charge=None, Z_bar=1.0,
-                       microfield_model=None, Ti_ev=None, rule="uniform", beta_min=0.0):
+                       microfield_model=None, Ti_eV=None, rule="uniform", beta_min=0.0):
     """Quadrature weights of the microfield distribution on given field magnitudes [V/m].
 
     rule='uniform': ``fields`` uniform from 0, the rule of :func:`microfield_quadrature`
@@ -829,9 +829,9 @@ def microfield_weights(fields, Ne_m3, Te_ev, max_beta=10.0, use_screening=True,
             raise ValueError("rule='log' needs an increasing geometric field grid.")
     else:
         raise ValueError("rule must be 'uniform' or 'log'.")
-    charged, microfield_model, Ti_ev, sc, scc = _resolve_microfield_args(
-        Ne_m3, Te_ev, max_beta, use_screening, species_charges, species_concentrations,
-        custom_table_path, charged, emitter_charge, Z_bar, microfield_model, Ti_ev)
+    charged, microfield_model, Ti_eV, sc, scc = _resolve_microfield_args(
+        Ne_m3, Te_eV, max_beta, use_screening, species_charges, species_concentrations,
+        custom_table_path, charged, emitter_charge, Z_bar, microfield_model, Ti_eV)
     beta = fields / calculate_holtsmark_field(Ne_m3, Z_bar)
     if rule == "uniform":
         keep = (beta <= max_beta * (1 + 1e-12)) & (beta >= beta_min * (1 - 1e-12))
@@ -846,8 +846,8 @@ def microfield_weights(fields, Ne_m3, Te_ev, max_beta=10.0, use_screening=True,
         keep = cell > 0
     if keep.sum() < 2:
         raise ValueError('The field grid resolves fewer than two points in the beta range at this density.')
-    w = np.asarray(_microfield_density(beta[keep], Ne_m3, Te_ev, use_screening, sc, scc,
-                                       custom_table_path, charged, Z_bar, microfield_model, Ti_ev),
+    w = np.asarray(_microfield_density(beta[keep], Ne_m3, Te_eV, use_screening, sc, scc,
+                                       custom_table_path, charged, Z_bar, microfield_model, Ti_eV),
                    dtype=float)
     w = w * cell[keep]
     total = np.sum(w)
@@ -859,14 +859,14 @@ def microfield_weights(fields, Ne_m3, Te_ev, max_beta=10.0, use_screening=True,
 
 
 @lru_cache(maxsize=None)
-def _microfield_quadrature_impl(Ne_m3, Te_ev, num_points, max_beta, use_screening,
+def _microfield_quadrature_impl(Ne_m3, Te_eV, num_points, max_beta, use_screening,
                                 species_charges, species_concentrations, custom_table_path, charged, Z_bar,
-                                microfield_model=None, Ti_ev=None):
+                                microfield_model=None, Ti_eV=None):
     """Cached backend for :func:`microfield_quadrature`."""
     beta_grid = np.linspace(0.0, max_beta, num_points)
-    w_grid = _microfield_density(beta_grid, Ne_m3, Te_ev, use_screening, species_charges,
+    w_grid = _microfield_density(beta_grid, Ne_m3, Te_eV, use_screening, species_charges,
                                  species_concentrations, custom_table_path, charged, Z_bar,
-                                 microfield_model, Ti_ev)
+                                 microfield_model, Ti_eV)
 
     dbeta = beta_grid[1] - beta_grid[0]
     total_area = np.sum(w_grid) * dbeta

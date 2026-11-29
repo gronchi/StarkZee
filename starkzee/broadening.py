@@ -62,7 +62,7 @@ def calculate_larmor_frequency(B):
     return E_CHARGE * B / M_E
 
 
-def calculate_configuration_frequency(Ne_m3, Te_ev):
+def calculate_configuration_frequency(Ne_m3, Te_eV):
     """Return the configuration-change frequency ω_e = 1 / τ_e [rad s⁻¹].
 
     τ_e is the mean time for an electron to cross the Wigner-Seitz radius r_e
@@ -88,7 +88,7 @@ def calculate_configuration_frequency(Ne_m3, Te_ev):
     ----------
     Ne_m3 : float
         Electron number density [m⁻³].
-    Te_ev : float
+    Te_eV : float
         Electron temperature [eV].
 
     Returns
@@ -97,11 +97,11 @@ def calculate_configuration_frequency(Ne_m3, Te_ev):
         Configuration-change frequency ω_e = v_th / r_e [rad s⁻¹].
     """
     re = (3.0 / (4.0 * np.pi * Ne_m3))**(1.0 / 3.0)
-    v_th = np.sqrt(Te_ev * E_CHARGE / M_E)
+    v_th = np.sqrt(Te_eV * E_CHARGE / M_E)
     return v_th / re
 
 
-def calculate_debye_length(Ne_m3, Te_ev):
+def calculate_debye_length(Ne_m3, Te_eV):
     """Return the classical electron Debye screening length λ_D [m].
 
         λ_D = √(ε₀ k_B T_e / (e² N_e))
@@ -110,7 +110,7 @@ def calculate_debye_length(Ne_m3, Te_ev):
     ----------
     Ne_m3 : float
         Electron number density [m⁻³].
-    Te_ev : float
+    Te_eV : float
         Electron temperature [eV].
 
     Returns
@@ -118,10 +118,10 @@ def calculate_debye_length(Ne_m3, Te_ev):
     float
         Debye length [m].
     """
-    return np.sqrt(EPSILON_0 * Te_ev / (E_CHARGE * Ne_m3))
+    return np.sqrt(EPSILON_0 * Te_eV / (E_CHARGE * Ne_m3))
 
 
-def calculate_cutoff_kappa_m(Z, n, Te_ev):
+def calculate_cutoff_kappa_m(Z, n, Te_eV):
     """Return the maximum wave-number cutoff κ_m [m⁻¹] (ZEST convention).
 
     κ_m = min(κ_geo, κ_thermal), i.e. ρ_min = 1/κ_m = max of two radii:
@@ -142,7 +142,7 @@ def calculate_cutoff_kappa_m(Z, n, Te_ev):
         Nuclear charge.
     n : int
         Principal quantum number of the upper level.
-    Te_ev : float
+    Te_eV : float
         Electron temperature [eV].
 
     Returns
@@ -150,13 +150,13 @@ def calculate_cutoff_kappa_m(Z, n, Te_ev):
     float
         Maximum wave-number cutoff κ_m [m⁻¹].
     """
-    p_th = np.sqrt(2.0 * M_E * Te_ev * E_CHARGE)    # √(2 m_e k_B T_e)
+    p_th = np.sqrt(2.0 * M_E * Te_eV * E_CHARGE)    # √(2 m_e k_B T_e)
     kappa_geo     = Z / (n**2 * A_BOHR)
     kappa_thermal = Z * p_th / (HBAR * n**2)
     return min(kappa_geo, kappa_thermal)
 
 
-def calculate_electron_impact_prefactor(Ne_m3, Te_ev):
+def calculate_electron_impact_prefactor(Ne_m3, Te_eV):
     """Return the electron-impact width prefactor W₀ [eV].
 
     The total electron-impact half-width is
@@ -177,7 +177,7 @@ def calculate_electron_impact_prefactor(Ne_m3, Te_ev):
     ----------
     Ne_m3 : float
         Electron number density [m⁻³].
-    Te_ev : float
+    Te_eV : float
         Electron temperature [eV].
 
     Returns
@@ -185,7 +185,7 @@ def calculate_electron_impact_prefactor(Ne_m3, Te_ev):
     float
         Prefactor W₀ [eV a₀⁻²].  Multiply by ⟨r²⟩_n [a₀²] to obtain [eV].
     """
-    Te_j = Te_ev * E_CHARGE
+    Te_j = Te_eV * E_CHARGE
 
     term1 = (4.0 * np.pi / 3.0) * Ne_m3
     term2 = np.sqrt(2.0 * M_E / (np.pi * Te_j))
@@ -195,7 +195,7 @@ def calculate_electron_impact_prefactor(Ne_m3, Te_ev):
     return term1 * term2 * term3 * term4
 
 
-def gbk_model(delta_omega_ev, omega_c_ev, Te_ev, Z, n=2):
+def gbk_model(delta_omega_eV, omega_c_eV, Te_eV, Z, n=2):
     """Evaluate the semi-classical GBK dynamical broadening function G(Δω).
 
     The Griem–Baranger–Kolb (GBK) model accounts for the frequency dependence
@@ -219,11 +219,11 @@ def gbk_model(delta_omega_ev, omega_c_ev, Te_ev, Z, n=2):
 
     Parameters
     ----------
-    delta_omega_ev : float or array-like
+    delta_omega_eV : float or array-like
         Frequency detuning from line center Δω [eV].
-    omega_c_ev : float
+    omega_c_eV : float
         Cutoff angular frequency ω_c [eV] (= ħ ω_c in SI units).
-    Te_ev : float
+    Te_eV : float
         Electron temperature [eV].
     Z : int
         Nuclear charge of the radiating ion.
@@ -241,14 +241,14 @@ def gbk_model(delta_omega_ev, omega_c_ev, Te_ev, Z, n=2):
     Griem, Baranger, Kolb & Oertel, Phys. Rev. 125, 177 (1962) — helium extension.
     Ferri, Peyrusse & Calisti, Matter Radiat. Extremes 7, 015901 (2022) — C_n constants and ω_c formulation.
     """
-    num = (delta_omega_ev**2 + omega_c_ev**2)
-    y = ((n**2) / (2.0 * Z))**2 * (num / (RYDBERG_EV * Te_ev))
+    num = (delta_omega_eV**2 + omega_c_eV**2)
+    y = ((n**2) / (2.0 * Z))**2 * (num / (RYDBERG_EV * Te_eV))
 
     g_val = 0.5 * exp1(np.maximum(1e-15, y))
     return g_val
 
 
-def gbk_zest_model(delta_omega_ev, Ne_m3, Te_ev, Z, n=2):
+def gbk_zest_model(delta_omega_eV, Ne_m3, Te_eV, Z, n=2):
     """Evaluate the GBK G-function G(Δω) with ω_p as the only cutoff (ZEST convention).
 
     Uses the κ_m-based argument written in eV units:
@@ -270,11 +270,11 @@ def gbk_zest_model(delta_omega_ev, Ne_m3, Te_ev, Z, n=2):
 
     Parameters
     ----------
-    delta_omega_ev : float or array-like
+    delta_omega_eV : float or array-like
         Frequency detuning Δω [eV].
     Ne_m3 : float
         Electron number density [m⁻³].
-    Te_ev : float
+    Te_eV : float
         Electron temperature [eV].
     Z : int
         Nuclear charge.
@@ -291,21 +291,21 @@ def gbk_zest_model(delta_omega_ev, Ne_m3, Te_ev, Z, n=2):
     gbk_model : GBK/Ferri formula using max(ω_p, ω_e, ω_L) as cutoff.
     lee_model : Lee analytical blend of impact and wing limits.
     """
-    scalar = np.isscalar(delta_omega_ev)
-    dw_ev  = np.abs(np.atleast_1d(np.asarray(delta_omega_ev, dtype=float)))
+    scalar = np.isscalar(delta_omega_eV)
+    dw_eV  = np.abs(np.atleast_1d(np.asarray(delta_omega_eV, dtype=float)))
 
-    omega_p_ev = calculate_plasma_frequency(Ne_m3) * HBAR / E_CHARGE
-    lambda_D   = calculate_debye_length(Ne_m3, Te_ev)
-    kappa_m    = calculate_cutoff_kappa_m(Z, n, Te_ev)
+    omega_p_eV = calculate_plasma_frequency(Ne_m3) * HBAR / E_CHARGE
+    lambda_D   = calculate_debye_length(Ne_m3, Te_eV)
+    kappa_m    = calculate_cutoff_kappa_m(Z, n, Te_eV)
     x = kappa_m * lambda_D
 
-    arg = (dw_ev**2 + omega_p_ev**2) / (2.0 * x**2 * omega_p_ev**2)
+    arg = (dw_eV**2 + omega_p_eV**2) / (2.0 * x**2 * omega_p_eV**2)
     arg = np.maximum(arg, 1e-30)
     res = 0.5 * exp1(arg)
     return float(res[0]) if scalar else res
 
 
-def lee_model(delta_omega_ev, Ne_m3, Te_ev, Z, n=2):
+def lee_model(delta_omega_eV, Ne_m3, Te_eV, Z, n=2):
     """Evaluate Lee's analytical approximation for the G-function G(Δω).
 
     The Lee model blends two limiting expressions:
@@ -318,11 +318,11 @@ def lee_model(delta_omega_ev, Ne_m3, Te_ev, Z, n=2):
 
     Parameters
     ----------
-    delta_omega_ev : float or array-like
+    delta_omega_eV : float or array-like
         Frequency detuning Δω [eV].
     Ne_m3 : float
         Electron number density [m⁻³].
-    Te_ev : float
+    Te_eV : float
         Electron temperature [eV].
     Z : int
         Nuclear charge.
@@ -334,12 +334,12 @@ def lee_model(delta_omega_ev, Ne_m3, Te_ev, Z, n=2):
     float or ndarray
         Lee G-function value G(Δω) ≥ 0.
     """
-    scalar = np.isscalar(delta_omega_ev)
-    dw_rad = np.abs(np.atleast_1d(np.asarray(delta_omega_ev, dtype=float))) * E_CHARGE / HBAR
+    scalar = np.isscalar(delta_omega_eV)
+    dw_rad = np.abs(np.atleast_1d(np.asarray(delta_omega_eV, dtype=float))) * E_CHARGE / HBAR
 
     omega_p  = calculate_plasma_frequency(Ne_m3)
-    lambda_D = calculate_debye_length(Ne_m3, Te_ev)
-    kappa_m  = calculate_cutoff_kappa_m(Z, n, Te_ev)
+    lambda_D = calculate_debye_length(Ne_m3, Te_eV)
+    kappa_m  = calculate_cutoff_kappa_m(Z, n, Te_eV)
 
     x  = kappa_m * lambda_D
     g0 = 0.5 * (np.log(1.0 + x**2) - x**2 / (1.0 + x**2))
@@ -351,8 +351,8 @@ def lee_model(delta_omega_ev, Ne_m3, Te_ev, Z, n=2):
     return float(res[0]) if scalar else res
 
 
-def _dufty_integrand(kappa, dw_rad, lambda_D, Te_ev):
-    v_th  = np.sqrt(2.0 * Te_ev * E_CHARGE / M_E)   # ZEST convention: √(2kT/m)
+def _dufty_integrand(kappa, dw_rad, lambda_D, Te_eV):
+    v_th  = np.sqrt(2.0 * Te_eV * E_CHARGE / M_E)   # ZEST convention: √(2kT/m)
     x     = abs(dw_rad) / (kappa * v_th)
     ratio = (1.0 / (kappa * lambda_D))**2
     re_eps = 1.0 + ratio * (1.0 - 2.0 * x * dawsn(x))
@@ -365,7 +365,7 @@ def _dufty_integrand(kappa, dw_rad, lambda_D, Te_ev):
     return exp_x2 / (kappa * (re_eps**2 + im_eps**2))
 
 
-def dufty_model(delta_omega_ev, Ne_m3, Te_ev, Z, n=2):
+def dufty_model(delta_omega_eV, Ne_m3, Te_eV, Z, n=2):
     """Evaluate the Dufty RPA G-function G(Δω) by numerical integration.
 
     Integrates the electron RPA dielectric function over wave numbers κ_min to
@@ -378,11 +378,11 @@ def dufty_model(delta_omega_ev, Ne_m3, Te_ev, Z, n=2):
 
     Parameters
     ----------
-    delta_omega_ev : float or array-like
+    delta_omega_eV : float or array-like
         Frequency detuning Δω [eV].
     Ne_m3 : float
         Electron number density [m⁻³].
-    Te_ev : float
+    Te_eV : float
         Electron temperature [eV].
     Z : int
         Nuclear charge.
@@ -398,12 +398,12 @@ def dufty_model(delta_omega_ev, Ne_m3, Te_ev, Z, n=2):
     --------
     gbk_zest_model : Faster closed-form GBK approximation.
     """
-    scalar  = np.isscalar(delta_omega_ev)
-    dw_rad  = np.atleast_1d(np.asarray(delta_omega_ev, dtype=float)) * E_CHARGE / HBAR
+    scalar  = np.isscalar(delta_omega_eV)
+    dw_rad  = np.atleast_1d(np.asarray(delta_omega_eV, dtype=float)) * E_CHARGE / HBAR
 
-    lambda_D = calculate_debye_length(Ne_m3, Te_ev)
-    kappa_m  = calculate_cutoff_kappa_m(Z, n, Te_ev)
-    v_th     = np.sqrt(2.0 * Te_ev * E_CHARGE / M_E)
+    lambda_D = calculate_debye_length(Ne_m3, Te_eV)
+    kappa_m  = calculate_cutoff_kappa_m(Z, n, Te_eV)
+    v_th     = np.sqrt(2.0 * Te_eV * E_CHARGE / M_E)
 
     result = np.empty(len(dw_rad))
     for i, dw in enumerate(dw_rad):
@@ -413,7 +413,7 @@ def dufty_model(delta_omega_ev, Ne_m3, Te_ev, Z, n=2):
             result[i] = 0.0
         else:
             val, _ = quad(_dufty_integrand, kappa_min, kappa_m,
-                          args=(dw, lambda_D, Te_ev), epsrel=1e-5)
+                          args=(dw, lambda_D, Te_eV), epsrel=1e-5)
             result[i] = val
     return float(result[0]) if scalar else result
 
@@ -441,7 +441,7 @@ def _strong_collision_constant(n):
     return 0.4
 
 
-def electron_impact_width(delta_omega_ev, Ne_m3, Te_ev, B, Z, n=2, r2_form='full'):
+def electron_impact_width(delta_omega_eV, Ne_m3, Te_eV, B, Z, n=2, r2_form='full'):
     """Return the total electron-impact half-width W_e(Δω) [eV].
 
     Implements the frequency-dependent GBK model for electron Stark broadening,
@@ -503,12 +503,12 @@ def electron_impact_width(delta_omega_ev, Ne_m3, Te_ev, B, Z, n=2, r2_form='full
 
     Parameters
     ----------
-    delta_omega_ev : float or array-like
+    delta_omega_eV : float or array-like
         Frequency detuning from line center Δω [eV].  Pass ``0.0`` for the
         on-resonance (line-center) width.
     Ne_m3 : float
         Electron number density [m⁻³].
-    Te_ev : float
+    Te_eV : float
         Electron temperature [eV].
     B : float
         Magnetic field [T]. ``B=0`` is valid; ω_L = 0 in that case.
@@ -539,7 +539,7 @@ def electron_impact_width(delta_omega_ev, Ne_m3, Te_ev, B, Z, n=2, r2_form='full
     the raw value returned here is the bare electron-impact width.
     """
     Cn = _strong_collision_constant(n)
-    prefactor = calculate_electron_impact_prefactor(Ne_m3, Te_ev)
+    prefactor = calculate_electron_impact_prefactor(Ne_m3, Te_eV)
 
     if r2_form == 'intra':
         r2_avg = (9.0 * n**2 * (n**2 - 1)) / (8.0 * Z**2)
@@ -553,27 +553,27 @@ def electron_impact_width(delta_omega_ev, Ne_m3, Te_ev, B, Z, n=2, r2_form='full
 
     omega_p = calculate_plasma_frequency(Ne_m3)
     omega_L = calculate_larmor_frequency(B)
-    omega_e = calculate_configuration_frequency(Ne_m3, Te_ev)
+    omega_e = calculate_configuration_frequency(Ne_m3, Te_eV)
 
     omega_aa_prime = 0.0  # state-to-state transition cutoff; non-zero for multi-electron atoms
     omega_c_rad = max(omega_p, omega_L, omega_e, omega_aa_prime)
-    omega_c_ev = omega_c_rad * HBAR / E_CHARGE
+    omega_c_eV = omega_c_rad * HBAR / E_CHARGE
 
     # Griem (Phys. Rev. A 16, 1979) approach: combine cutoffs in quadrature with the detuning
     # omega_p = calculate_plasma_frequency(Ne_m3)
-    # omega_p_ev = omega_p * HBAR / E_CHARGE
+    # omega_p_eV = omega_p * HBAR / E_CHARGE
     # delta_omega_s = (13.0 * n**2 * HBAR * Ne_m3**(2.0/3.0)) / (Z * M_E)
-    # delta_omega_s_ev = delta_omega_s * HBAR / E_CHARGE
+    # delta_omega_s_eV = delta_omega_s * HBAR / E_CHARGE
     # omega_c = sqrt(omega_p^2 + delta_omega_s^2 + delta_omega^2)
-    # omega_c_ev = np.sqrt(omega_p_ev**2 + delta_omega_s_ev**2 + delta_omega_ev**2)
+    # omega_c_eV = np.sqrt(omega_p_eV**2 + delta_omega_s_eV**2 + delta_omega_eV**2)
 
-    g_val = gbk_model(delta_omega_ev, omega_c_ev, Te_ev, Z, n=n)
+    g_val = gbk_model(delta_omega_eV, omega_c_eV, Te_eV, Z, n=n)
 
-    width_ev = prefactor * r2_avg * (Cn + g_val)
-    return width_ev
+    width_eV = prefactor * r2_avg * (Cn + g_val)
+    return width_eV
 
 
-def electron_impact_collision_coefficient(Ne_m3, Te_ev, B, Z, n=2):
+def electron_impact_collision_coefficient(Ne_m3, Te_eV, B, Z, n=2):
     r"""Return the PPP impact-limit coefficient multiplying Eq. (B1) [eV/a0²].
 
     In the PPP manual Appendix B, the impact approximation replaces every
@@ -596,18 +596,18 @@ def electron_impact_collision_coefficient(Ne_m3, Te_ev, B, Z, n=2):
     manifold as in the manual's Appendix-B cutoff expression.
     """
     Cn = _strong_collision_constant(n)
-    prefactor = calculate_electron_impact_prefactor(Ne_m3, Te_ev)
+    prefactor = calculate_electron_impact_prefactor(Ne_m3, Te_eV)
     omega_c_rad = max(
         calculate_plasma_frequency(Ne_m3),
         calculate_larmor_frequency(B),
-        calculate_configuration_frequency(Ne_m3, Te_ev),
+        calculate_configuration_frequency(Ne_m3, Te_eV),
         0.0,  # omega_aa_prime placeholder for hydrogen
     )
-    omega_c_ev = omega_c_rad * HBAR / E_CHARGE
-    return prefactor * (Cn + gbk_model(0.0, omega_c_ev, Te_ev, Z, n=n))
+    omega_c_eV = omega_c_rad * HBAR / E_CHARGE
+    return prefactor * (Cn + gbk_model(0.0, omega_c_eV, Te_eV, Z, n=n))
 
 
-def electron_impact_width_zest(delta_omega_ev, Ne_m3, Te_ev, Z, n=2, model='gbk'):
+def electron_impact_width_zest(delta_omega_eV, Ne_m3, Te_eV, Z, n=2, model='gbk'):
     """Return the electron-impact half-width W_e(Δω) [eV] using the ZEST broadening model.
 
     Implements the ZEST electron broadening operator:
@@ -644,11 +644,11 @@ def electron_impact_width_zest(delta_omega_ev, Ne_m3, Te_ev, Z, n=2, model='gbk'
 
     Parameters
     ----------
-    delta_omega_ev : float or array-like
+    delta_omega_eV : float or array-like
         Frequency detuning Δω [eV].
     Ne_m3 : float
         Electron number density [m⁻³].
-    Te_ev : float
+    Te_eV : float
         Electron temperature [eV].
     Z : int
         Nuclear charge.
@@ -669,7 +669,7 @@ def electron_impact_width_zest(delta_omega_ev, Ne_m3, Te_ev, Z, n=2, model='gbk'
     electron_impact_width : StarkZee/Ferri GBK with fixed ρ_min and ω_e, ω_L cutoffs.
     """
     Gn = _strong_collision_constant(n)
-    v_th = np.sqrt(Te_ev * E_CHARGE / M_E)
+    v_th = np.sqrt(Te_eV * E_CHARGE / M_E)
     const_factor = (E_CHARGE**2 * A_BOHR / (4.0 * np.pi * EPSILON_0 * HBAR))**2
     prefactor = (
         (4.0 * np.pi / 3.0) * Ne_m3
@@ -686,11 +686,11 @@ def electron_impact_width_zest(delta_omega_ev, Ne_m3, Te_ev, Z, n=2, model='gbk'
     r2_intra_avg = (9.0 * n**2 * (n**2 - 1)) / (8.0 * Z**2)
 
     if model == 'lee':
-        g_val = lee_model(delta_omega_ev, Ne_m3, Te_ev, Z, n)
+        g_val = lee_model(delta_omega_eV, Ne_m3, Te_eV, Z, n)
     elif model == 'dufty':
-        g_val = dufty_model(delta_omega_ev, Ne_m3, Te_ev, Z, n)
+        g_val = dufty_model(delta_omega_eV, Ne_m3, Te_eV, Z, n)
     else:
-        g_val = gbk_zest_model(delta_omega_ev, Ne_m3, Te_ev, Z, n)
+        g_val = gbk_zest_model(delta_omega_eV, Ne_m3, Te_eV, Z, n)
 
     return prefactor * r2_intra_avg * (Gn + g_val)
 
@@ -700,7 +700,7 @@ ELECTRON_MODELS = ('pppb', 'ferri', 'pppb-intra', 'ferri-intra',
                    'zest', 'zest-gbk', 'zest-lee', 'zest-dufty')
 
 
-def electron_impact_width_model(delta_omega_ev, Ne_m3, Te_ev, B, Z, n=2,
+def electron_impact_width_model(delta_omega_eV, Ne_m3, Te_eV, B, Z, n=2,
                                 electron_model='pppb'):
     """Return the electron-impact half-width W_e(Δω) [eV] from the selected model.
 
@@ -726,11 +726,11 @@ def electron_impact_width_model(delta_omega_ev, Ne_m3, Te_ev, B, Z, n=2,
 
     Parameters
     ----------
-    delta_omega_ev : float or array-like
+    delta_omega_eV : float or array-like
         Frequency detuning from line center Δω [eV].
     Ne_m3 : float
         Electron number density [m⁻³].
-    Te_ev : float
+    Te_eV : float
         Electron temperature [eV].
     B : float
         Magnetic field [T].  Used only by the ``'pppb'`` model (Larmor cutoff).
@@ -754,16 +754,16 @@ def electron_impact_width_model(delta_omega_ev, Ne_m3, Te_ev, B, Z, n=2,
     """
     m = electron_model.lower()
     if m in ('pppb', 'ferri'):
-        return electron_impact_width(delta_omega_ev, Ne_m3, Te_ev, B, Z, n=n)
+        return electron_impact_width(delta_omega_eV, Ne_m3, Te_eV, B, Z, n=n)
     if m in ('pppb-intra', 'ferri-intra'):
-        return electron_impact_width(delta_omega_ev, Ne_m3, Te_ev, B, Z, n=n,
+        return electron_impact_width(delta_omega_eV, Ne_m3, Te_eV, B, Z, n=n,
                                      r2_form='intra')
     if m in ('zest', 'zest-gbk'):
-        return electron_impact_width_zest(delta_omega_ev, Ne_m3, Te_ev, Z, n=n, model='gbk')
+        return electron_impact_width_zest(delta_omega_eV, Ne_m3, Te_eV, Z, n=n, model='gbk')
     if m == 'zest-lee':
-        return electron_impact_width_zest(delta_omega_ev, Ne_m3, Te_ev, Z, n=n, model='lee')
+        return electron_impact_width_zest(delta_omega_eV, Ne_m3, Te_eV, Z, n=n, model='lee')
     if m == 'zest-dufty':
-        return electron_impact_width_zest(delta_omega_ev, Ne_m3, Te_ev, Z, n=n, model='dufty')
+        return electron_impact_width_zest(delta_omega_eV, Ne_m3, Te_eV, Z, n=n, model='dufty')
     raise ValueError(
         f"Unknown electron_model {electron_model!r}; choose one of {ELECTRON_MODELS}."
     )

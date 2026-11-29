@@ -13,7 +13,7 @@ Wigner-Eckart theorem,
   the same manifold, the dipole matrices ``D_q[lower, upper] = <lower| r_q |upper>``
   from the elements between the manifolds.
 
-Energies are in eV (``unit_to_ev = 1``). Stark mixing and the interference of
+Energies are in eV (``unit_to_eV = 1``). Stark mixing and the interference of
 radiative paths need signed elements; unsigned ones raise for Stark pairs and
 warn for radiative pairs.
 
@@ -22,7 +22,7 @@ the upper manifold) the generalized impact operator of
 :mod:`starkzee.level_collision` is used for every electron option of the solver
 (scalar widths, per-state operator, full PPP interference). Perturbing levels
 outside the manifolds (``upper_perturbers``, ``lower_perturbers``) add to the
-self terms. Without ``collision_n``, constant widths ``electron_widths_ev``.
+self terms. Without ``collision_n``, constant widths ``electron_widths_eV``.
 """
 import warnings
 
@@ -32,7 +32,7 @@ from scipy.constants import hbar as _HBAR, e as _E_CHARGE
 from starkzee.angular import wigner_3j
 from starkzee.collision import complex_sdts_from_operator
 from starkzee.level_collision import (
-    ManifoldCollisionData, build_level_collision_operator, line_center_factor, scalar_width_ev,
+    ManifoldCollisionData, build_level_collision_operator, line_center_factor, scalar_width_eV,
 )
 from starkzee.radiators import Manifold
 from starkzee.utils import A0, BOHR_MAGNETON_EV_T, E_CHARGE, M_E, core_mass_factors
@@ -61,10 +61,10 @@ class JLevelTransition:
         Magnetic field [T]. For B != 0 every manifold level needs g_J.
     emitter_charge : float
         Net charge of the radiator (microfield selection), default 0.
-    electron_widths_ev : (float, float), optional
+    electron_widths_eV : (float, float), optional
         Constant electron impact HWHM of the upper and lower manifold [eV]
         (used when collision_n is None; default 0).
-    reference_energy_ev : float, optional
+    reference_energy_eV : float, optional
         Line reference [eV] for the Doppler width and electron detuning; default:
         difference of the mean (over ``|J M>``) manifold energies.
     collision_n : float, optional
@@ -100,8 +100,8 @@ class JLevelTransition:
         diagonal (unmixed) energies. Needs zeeman="exact".
     """
 
-    def __init__(self, data, upper, lower, B, emitter_charge=0.0, electron_widths_ev=None,
-                 reference_energy_ev=None, collision_n=None, collision_Z=None,
+    def __init__(self, data, upper, lower, B, emitter_charge=0.0, electron_widths_eV=None,
+                 reference_energy_eV=None, collision_n=None, collision_Z=None,
                  upper_perturbers=(), lower_perturbers=(), collision_n_lower=None, mass_amu=None,
                  diamagnetic=None, zeeman="exact", level_couplings=None):
         groups = [set(upper), set(lower), set(upper_perturbers), set(lower_perturbers)]
@@ -123,8 +123,9 @@ class JLevelTransition:
                              "unmixed J levels)")
         self.diamagnetic = dict(diamagnetic or {})
         self.mass_amu = mass_amu
+        self.B = float(B)
         self.default_emitter_charge = emitter_charge
-        self._electron = (0.0, 0.0) if electron_widths_ev is None else tuple(float(w) for w in electron_widths_ev)
+        self._electron = (0.0, 0.0) if electron_widths_eV is None else tuple(float(w) for w in electron_widths_eV)
         self.collision_n = collision_n
         self.collision_n_lower = collision_n if collision_n_lower is None else collision_n_lower
         self.collision_Z = (emitter_charge + 1.0) if collision_Z is None else float(collision_Z)
@@ -133,9 +134,9 @@ class JLevelTransition:
         self.upper = self._manifold(self._states_u, B)
         self.lower = self._manifold(self._states_l, B)
         self.dipoles = self._dipoles()
-        self.unit_to_ev = 1.0
+        self.unit_to_eV = 1.0
         self.E0_line = self.upper.E_ref - self.lower.E_ref
-        self.E0_physical = self.E0_line if reference_energy_ev is None else float(reference_energy_ev)
+        self.E0_physical = self.E0_line if reference_energy_eV is None else float(reference_energy_eV)
         self._collision_u = self._collision(self._states_u, self._states(upper_perturbers))
         self._collision_l = self._collision(self._states_l, self._states(lower_perturbers))
         self._plasma = None
@@ -157,9 +158,9 @@ class JLevelTransition:
             for b in idx[k + 1:]:
                 la, lb = data.levels[a], data.levels[b]
                 if (la.parity == lb.parity and abs(la.two_j - lb.two_j) <= 2
-                        and abs(la.energy_ev - lb.energy_ev) < 10.0 * mu):
+                        and abs(la.energy_eV - lb.energy_eV) < 10.0 * mu):
                     warnings.warn(
-                        f"levels {a} and {b} are {abs(la.energy_ev - lb.energy_ev):.2e} eV apart, not large "
+                        f"levels {a} and {b} are {abs(la.energy_eV - lb.energy_eV):.2e} eV apart, not large "
                         f"next to mu_B B = {mu:.2e} eV, but the dataset has no off-diagonal magnetic "
                         "elements (e.g. FAC tables): the g_J-only Zeeman term misses their B mixing",
                         UserWarning, stacklevel=4)
@@ -167,7 +168,7 @@ class JLevelTransition:
 
     def _manifold(self, states, B):
         data = self.data
-        E = np.array([data.levels[i].energy_ev for i, _, _ in states])
+        E = np.array([data.levels[i].energy_eV for i, _, _ in states])
         H = np.diag(E).astype(complex)
         if self.level_couplings:
             position = {s: k for k, s in enumerate(states)}
@@ -283,11 +284,11 @@ class JLevelTransition:
     def _collision(self, states, perturbers):
         ext = states + perturbers
         r = self._cartesian(ext, ext)
-        E = np.array([self.data.levels[i].energy_ev for i, _, _ in ext])
+        E = np.array([self.data.levels[i].energy_eV for i, _, _ in ext])
         return ManifoldCollisionData(r, E, len(states))
 
     # ---------------------------------------------------------------- widths
-    def shell_natural_width_ev(self):
+    def shell_natural_width_eV(self):
         return _HBAR * (self.upper.decay_rates.mean() + self.lower.decay_rates.mean()) / (2.0 * _E_CHARGE)
 
     def _require_collision(self, what):
@@ -295,17 +296,17 @@ class JLevelTransition:
             raise NotImplementedError(f"{what} needs the collision operator: give collision_n "
                                       "(effective n of the upper manifold)")
 
-    def electron_widths(self, detuning_ev, Ne_m3, Te_ev, B, electron_model):
+    def electron_widths(self, detuning_eV, Ne_m3, Te_eV, B, electron_model):
         """Impact widths (upper, lower) [eV] at the detuning from the line reference."""
         if self.collision_n is None:
-            shape = np.shape(detuning_ev)
+            shape = np.shape(detuning_eV)
             w_u, w_l = self._electron
             return (np.full(shape, w_u) if shape else w_u), (np.full(shape, w_l) if shape else w_l)
         if electron_model.lower() not in _PPPB_MODELS:
             raise NotImplementedError("level radiators support the PPPB/Ferri electron models only")
         Z = self.collision_Z
-        return (scalar_width_ev(detuning_ev, self._collision_u.r2_mean, Ne_m3, Te_ev, B, self.collision_n, Z),
-                scalar_width_ev(detuning_ev, self._collision_l.r2_mean, Ne_m3, Te_ev, B, self.collision_n_lower, Z))
+        return (scalar_width_eV(detuning_eV, self._collision_u.r2_mean, Ne_m3, Te_eV, B, self.collision_n, Z),
+                scalar_width_eV(detuning_eV, self._collision_l.r2_mean, Ne_m3, Te_eV, B, self.collision_n_lower, Z))
 
     def electron_r2_scaling(self, vectors_u, vectors_l, r2_form):
         """Per-dressed-state <k|r.r|k>/<r^2> (closure over the manifold and its perturbers)."""
@@ -313,11 +314,11 @@ class JLevelTransition:
         scale_l = self._collision_l.r2_scaling(vectors_l) if self._collision_l.r2_mean else None
         return self._collision_u.r2_scaling(vectors_u), scale_l
 
-    def ppp_impact_coefficient(self, Ne_m3, Te_ev, B):
+    def ppp_impact_coefficient(self, Ne_m3, Te_eV, B):
         """Line-centre impact factor; also records the plasma for the full operator."""
         self._require_collision("electron_interference")
-        self._plasma = (Ne_m3, Te_ev, B)
-        return line_center_factor(Ne_m3, Te_ev, B, self.collision_n, self.collision_Z)
+        self._plasma = (Ne_m3, Te_eV, B)
+        return line_center_factor(Ne_m3, Te_eV, B, self.collision_n, self.collision_Z)
 
     def ppp_self_term_r2(self):
         return self._collision_u.r2_mean + self._collision_l.r2_mean
@@ -326,9 +327,9 @@ class JLevelTransition:
         """Complex generalized SDTs with the generalized impact operator (m_values: see HydrogenicTransition)."""
         if self._plasma is None:
             raise RuntimeError("ppp_impact_coefficient must be called first")
-        Ne_m3, Te_ev, B = self._plasma
+        Ne_m3, Te_eV, B = self._plasma
         phi = build_level_collision_operator(vectors_u, vectors_l, self._collision_u, self._collision_l,
-                                             Ne_m3, Te_ev, B, self.collision_n, self.collision_Z)
+                                             Ne_m3, Te_eV, B, self.collision_n, self.collision_Z)
         return complex_sdts_from_operator(phi, dE, vectors_u, vectors_l, self.dipoles, natural,
                                           m_values=m_values)
 

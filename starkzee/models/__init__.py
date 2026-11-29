@@ -3,8 +3,8 @@ Comparison lineshape models for use alongside StarkZee.
 
 All functions share the same signature::
 
-    profile = <model>(wavelengths_nm, n_u, n_l, B, Ne_m3, Te_ev, Ti_ev,
-                      view_angle_deg=90.0, species='H')
+    profile = <model>(wavelengths_nm, n_u, n_l, B, Ne_m3, Te_eV, Ti_eV,
+                      theta_deg=90.0, species='H')
 
 Database models:
     stehle

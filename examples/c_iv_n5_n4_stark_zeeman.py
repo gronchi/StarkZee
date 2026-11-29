@@ -21,7 +21,7 @@ import warnings
 import numpy as np
 
 from starkzee.single_valence import air_wavelength_A, c_iv_5_4
-from starkzee.static_profile import calculate_static_profile
+from starkzee.static_profile import radiator_static_profile
 
 EV_TO_CM = 8065.543937
 
@@ -30,10 +30,10 @@ ne, Te = 2e24, 10.0
 profiles = {}
 for B in (0.0, 100.0, 300.0, 500.0):
     radiator = c_iv_5_4(B)
-    E0 = radiator.line_energy_ev
+    E0 = radiator.line_energy_eV
     grid = np.linspace(E0 - 0.05, E0 + 0.05, 1601)
-    pi, sp, sm = calculate_static_profile(5, 4, 4, B, ne, Te, grid, num_f=16, num_mu=6, radiator=radiator,
-                                          Ti_ev=Te, electron_operator=True)
+    pi, sp, sm = radiator_static_profile(radiator, ne, Te, grid, num_f=16, num_mu=6,
+                                         Ti_eV=Te, electron_operator=True)
     lam = np.array([air_wavelength_A(E * EV_TO_CM) for E in grid])
     profiles[B] = (lam, pi, 0.5 * (sp + sm))
     sig = 0.5 * (sp + sm)

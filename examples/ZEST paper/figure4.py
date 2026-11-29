@@ -14,9 +14,9 @@ import matplotlib.pyplot as plt
 
 from starkzee.ffm import calculate_ffm_profile
 from starkzee.utils import (
-    reduced_mass_rydberg_ev,
-    energy_ev_to_wavenumber_cm,
-    wavenumber_cm_to_energy_ev,
+    reduced_mass_rydberg_eV,
+    energy_eV_to_wavenumber_cm,
+    wavenumber_cm_to_energy_eV,
 )
 
 
@@ -56,14 +56,14 @@ def simulate_figure4():
 
     n_u, n_l, Z = 10, 1, 1
     ne    = 1e19   # m^-3  (10^13 cm^-3)
-    Te_ev = 1.0    # eV
-    Ti_ev = 1.0    # eV — drives FFM ion jumping rate only (no Doppler in FFM)
+    Te_eV = 1.0    # eV
+    Ti_eV = 1.0    # eV — drives FFM ion jumping rate only (no Doppler in FFM)
 
-    E0_ev = Z**2 * reduced_mass_rydberg_ev(Z, 1) * (1.0/n_l**2 - 1.0/n_u**2)
-    E0_cm = energy_ev_to_wavenumber_cm(E0_ev)
+    E0_eV = Z**2 * reduced_mass_rydberg_eV(Z, 1) * (1.0/n_l**2 - 1.0/n_u**2)
+    E0_cm = energy_eV_to_wavenumber_cm(E0_eV)
 
     wavenumbers_rel = np.linspace(-35.0, 35.0, 600)   # cm^-1
-    energies_ev = wavenumber_cm_to_energy_ev(E0_cm + wavenumbers_rel)
+    energies_eV = wavenumber_cm_to_energy_eV(E0_cm + wavenumbers_rel)
 
     b_fields    = [0.0, 10.0, 20.0]
     line_styles = {
@@ -77,8 +77,8 @@ def simulate_figure4():
         print(f"  B = {B} T ...")
         pi, sp, sm = calculate_ffm_profile(
             n_u=n_u, n_l=n_l, Z=Z, B=B,
-            Ne_m3=ne, Te_ev=Te_ev, Ti_ev=Ti_ev, A_ion=1,
-            energies_ev=energies_ev,
+            Ne_m3=ne, Te_eV=Te_eV, Ti_eV=Ti_eV, A_ion=1,
+            energies_eV=energies_eV,
             num_f=100, num_mu=12,
             use_screening=False,
             electron_model='zest',
@@ -95,8 +95,8 @@ def simulate_figure4():
     for B in b_fields:
         color, linestyle, label = line_styles[B]
         I_tot = profiles[B]
-        E_cg  = np.sum(energies_ev * I_tot) / np.sum(I_tot)
-        wn_rel = energy_ev_to_wavenumber_cm(energies_ev) - energy_ev_to_wavenumber_cm(E_cg)
+        E_cg  = np.sum(energies_eV * I_tot) / np.sum(I_tot)
+        wn_rel = energy_eV_to_wavenumber_cm(energies_eV) - energy_eV_to_wavenumber_cm(E_cg)
         ax.plot(wn_rel, I_tot / max_B0, label=label, color=color, linestyle=linestyle)
 
     ax.set_title("Figure 4: Hydrogen Lyman-10 line shapes", fontweight='bold')

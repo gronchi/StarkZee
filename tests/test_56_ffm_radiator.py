@@ -29,12 +29,12 @@ def test_hydrogenic_radiator_reproduces_the_built_in_ffm(B):
 def test_zero_fluctuation_rate_gives_the_static_profile(monkeypatch, B, operator):
     monkeypatch.setattr(ffm, "calculate_ion_fluctuation_rate", lambda *a, **k: 0.0)
     r = c_iv_5_4(B)
-    E0 = r.line_energy_ev
+    E0 = r.line_energy_eV
     E = np.linspace(E0 - 0.1, E0 + 0.1, 801)
     kw = dict(num_f=6, num_mu=2, radiator=r, apply_doppler=False, electron_operator=operator)
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
-        static = calculate_static_profile(5, 4, 4, B, 2e24, 10.0, E, Ti_ev=10.0, frequency_dependent_width=False,
+        static = calculate_static_profile(5, 4, 4, B, 2e24, 10.0, E, Ti_eV=10.0, frequency_dependent_width=False,
                                           **kw)
         dynamic = calculate_ffm_profile(None, None, None, B, 2e24, 10.0, 10.0, None, E, **kw)
     for a, b in zip(static, dynamic):
@@ -45,12 +45,12 @@ def test_c_iv_ion_dynamics_broadens_the_central_peak():
     # 2e18 cm^-3, 10 eV, proton perturbers: FFM fills the narrow Stark core (FWHM 1.07 -> 1.38 nm
     # with the full quadrature; Ferri et al. 2022 Fig. 6 and the measured profile: 1.38 nm)
     r = c_iv_5_4(0.0)
-    E0 = r.line_energy_ev
+    E0 = r.line_energy_eV
     E = np.linspace(E0 - 0.15, E0 + 0.15, 1201)
     kw = dict(num_f=10, num_mu=2, radiator=r, electron_operator=True)
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
-        s = calculate_static_profile(5, 4, 4, 0.0, 2e24, 10.0, E, Ti_ev=10.0, frequency_dependent_width=False, **kw)[0]
+        s = calculate_static_profile(5, 4, 4, 0.0, 2e24, 10.0, E, Ti_eV=10.0, frequency_dependent_width=False, **kw)[0]
         d = calculate_ffm_profile(None, None, None, 0.0, 2e24, 10.0, 10.0, None, E, fluctuation_rate_model="ppp",
                                   **kw)[0]
     fwhm = lambda y: np.ptp(E[y >= y.max() / 2])                                  # noqa: E731
@@ -60,7 +60,7 @@ def test_c_iv_ion_dynamics_broadens_the_central_peak():
 
 def test_radiator_path_rejects_unsupported_options():
     r = c_iv_5_4(0.0)
-    E = np.linspace(r.line_energy_ev - 0.05, r.line_energy_ev + 0.05, 11)
+    E = np.linspace(r.line_energy_eV - 0.05, r.line_energy_eV + 0.05, 11)
     with pytest.raises(NotImplementedError):
         calculate_ffm_profile(None, None, None, 0.0, 2e24, 10.0, 10.0, None, E, radiator=r,
                               sdt_frequency_dependent_width=True)

@@ -8,7 +8,7 @@ from starkzee.radiator import (
     _uncoupled_dipole_matrices, einstein_a, natural_decay_rates,
 )
 from starkzee.utils import (emitter_mass_amu, mass_number, perturber_mass_kg, reduced_mass_factor,
-                            reduced_mass_rydberg_ev)
+                            reduced_mass_rydberg_eV)
 from starkzee.microfield import microfield_quadrature
 from starkzee.static_profile import solve_starkzee, line_reference_energy
 from starkzee.convolutions import uniform_energy_grid
@@ -17,7 +17,7 @@ from starkzee.broadening import (
 )
 from starkzee.collision import ppp_complex_sdts
 
-def calculate_ion_fluctuation_rate(Ne_m3, Ti_ev, Z_ion, A_ion,
+def calculate_ion_fluctuation_rate(Ne_m3, Ti_eV, Z_ion, A_ion,
                                    A_emitter=None, model='zest'):
     """Return the ion fluctuation (jumping) rate ν_i [eV].
 
@@ -43,7 +43,7 @@ def calculate_ion_fluctuation_rate(Ne_m3, Ti_ev, Z_ion, A_ion,
     ----------
     Ne_m3 : float
         Electron number density [m⁻³].
-    Ti_ev : float
+    Ti_eV : float
         Ion temperature [eV].
     Z_ion : int
         Ion charge number (used to derive ion density N_i = N_e / Z_ion).
@@ -67,23 +67,23 @@ def calculate_ion_fluctuation_rate(Ne_m3, Ti_ev, Z_ion, A_ion,
     For equal emitter and perturber masses the two formulae coincide because
     ``m_mu=m_i/2``. They differ for a heavy radiator in a light-ion plasma.
     """
-    if (not np.isfinite(Ne_m3) or Ne_m3 <= 0 or not np.isfinite(Ti_ev)
-            or Ti_ev < 0 or not np.isfinite(Z_ion) or Z_ion <= 0
+    if (not np.isfinite(Ne_m3) or Ne_m3 <= 0 or not np.isfinite(Ti_eV)
+            or Ti_eV < 0 or not np.isfinite(Z_ion) or Z_ion <= 0
             or not np.isfinite(A_ion) or A_ion <= 0):
-        raise ValueError("Density, charge and perturber mass must be positive; Ti_ev must be nonnegative.")
+        raise ValueError("Density, charge and perturber mass must be positive; Ti_eV must be nonnegative.")
     Ni = Ne_m3 / Z_ion
     ri = (3.0 / (4.0 * np.pi * Ni))**(1.0 / 3.0)
 
     model_key = str(model).lower()
     m_perturber = perturber_mass_kg(A_ion)
     if model_key == 'zest':
-        v_th = np.sqrt(2.0 * Ti_ev * E_CHARGE / m_perturber)
+        v_th = np.sqrt(2.0 * Ti_eV * E_CHARGE / m_perturber)
     elif model_key == 'ppp':
         if A_emitter is None or not np.isfinite(A_emitter) or A_emitter <= 0:
             raise ValueError("model='ppp' requires a positive finite A_emitter.")
         m_emitter = A_emitter * _ATOMIC_MASS
         reduced_mass = m_emitter * m_perturber / (m_emitter + m_perturber)
-        v_th = np.sqrt(Ti_ev * E_CHARGE / reduced_mass)
+        v_th = np.sqrt(Ti_eV * E_CHARGE / reduced_mass)
     else:
         raise ValueError("model must be 'zest' or 'ppp'.")
     
@@ -92,7 +92,7 @@ def calculate_ion_fluctuation_rate(Ne_m3, Ti_ev, Z_ion, A_ion,
 
 
 def _complex_ffm_profile_analytical(
-        energies_ev, frequencies, gamma_k, strengths, nu_i,
+        energies_eV, frequencies, gamma_k, strengths, nu_i,
         max_chunk_elements=2_000_000):
     """Evaluate the discrete complex-strength FFM closed form.
 
@@ -103,7 +103,7 @@ def _complex_ffm_profile_analytical(
     radiative numerator.  This preserves interference in the spectrum while
     supplying a nonnegative stationary distribution to the Markov reduction.
     """
-    energies = np.asarray(energies_ev, dtype=float)
+    energies = np.asarray(energies_eV, dtype=float)
     omega = np.asarray(frequencies, dtype=float)
     gamma = np.asarray(gamma_k, dtype=float)
     amplitudes = np.asarray(strengths, dtype=complex)
@@ -190,9 +190,9 @@ def summarize_complex_sdt_probabilities(
             "index": int(index),
             "a_k": float(real[index]),
             "c_k": float(amplitudes.imag[index]),
-            "frequency_ev": float(omega[index]),
-            "gamma_ev": float(gamma[index]),
-            "nearest_frequency_neighbor_pole_distance_ev": float(
+            "frequency_eV": float(omega[index]),
+            "gamma_eV": float(gamma[index]),
+            "nearest_frequency_neighbor_pole_distance_eV": float(
                 nearest_distances[index]),
         })
 
@@ -213,7 +213,7 @@ def summarize_complex_sdt_probabilities(
 
 
 def group_complex_sdts(frequencies, gamma_k, strengths,
-                       frequency_tolerance_ev, width_tolerance_ev=None):
+                       frequency_tolerance_eV, width_tolerance_eV=None):
     """Group nearby complex SDTs while preserving their first pole moment.
 
     Modes are sorted by frequency and greedily placed into clusters whose
@@ -235,12 +235,12 @@ def group_complex_sdts(frequencies, gamma_k, strengths,
             or amplitudes.shape != omega.shape):
         raise ValueError(
             "frequencies, gamma_k, and strengths must be matching vectors.")
-    if frequency_tolerance_ev <= 0:
-        raise ValueError("frequency_tolerance_ev must be positive.")
-    if width_tolerance_ev is None:
-        width_tolerance_ev = frequency_tolerance_ev
-    if width_tolerance_ev <= 0:
-        raise ValueError("width_tolerance_ev must be positive.")
+    if frequency_tolerance_eV <= 0:
+        raise ValueError("frequency_tolerance_eV must be positive.")
+    if width_tolerance_eV is None:
+        width_tolerance_eV = frequency_tolerance_eV
+    if width_tolerance_eV <= 0:
+        raise ValueError("width_tolerance_eV must be positive.")
     if not len(omega):
         return omega.copy(), gamma.copy(), amplitudes.copy(), np.array([], int)
 
@@ -255,8 +255,8 @@ def group_complex_sdts(frequencies, gamma_k, strengths,
         new_frequency_max = max(frequency_max, omega[index])
         new_width_min = min(width_min, gamma[index])
         new_width_max = max(width_max, gamma[index])
-        if (new_frequency_max - new_frequency_min <= frequency_tolerance_ev
-                and new_width_max - new_width_min <= width_tolerance_ev):
+        if (new_frequency_max - new_frequency_min <= frequency_tolerance_eV
+                and new_width_max - new_width_min <= width_tolerance_eV):
             current.append(index)
             frequency_min, frequency_max = new_frequency_min, new_frequency_max
             width_min, width_max = new_width_min, new_width_max
@@ -297,7 +297,7 @@ def group_complex_sdts(frequencies, gamma_k, strengths,
         np.asarray(group_sizes, dtype=int)[grouped_order],
     )
 
-def _radiator_sdts(radiator, B, fields, f_weights, mu_points, mu_weights, Ne_m3, Te_ev,
+def _radiator_sdts(radiator, B, fields, f_weights, mu_points, mu_weights, Ne_m3, Te_eV,
                    electron_model, electron_operator, natural_width_mode, parallel_stark):
     """Stark-dressed transitions of a radiator object (see :mod:`starkzee.radiators`).
 
@@ -316,14 +316,14 @@ def _radiator_sdts(radiator, B, fields, f_weights, mu_points, mu_weights, Ne_m3,
     if no_electrons:
         w_u, w_l = 0.0, 0.0
     else:
-        w_u, w_l = radiator.electron_widths(0.0, Ne_m3, Te_ev, B, electron_model)
+        w_u, w_l = radiator.electron_widths(0.0, Ne_m3, Te_eV, B, electron_model)
     r2_form = 'full' if electron_model.lower() in ('pppb', 'ferri') else 'intra'
     D = radiator.dipoles
     up, lo = radiator.upper, radiator.lower
     if natural_width_mode == 'state_resolved':
         rates_u, rates_l = up.decay_rates, lo.decay_rates
     else:
-        shell_natural_ev = radiator.shell_natural_width_ev()
+        shell_natural_eV = radiator.shell_natural_width_eV()
     sdts = {0: [], 1: [], -1: []}
     for fi, f_weight in zip(fields, f_weights):
         if f_weight <= 1e-15:
@@ -336,13 +336,13 @@ def _radiator_sdts(radiator, B, fields, f_weights, mu_points, mu_weights, Ne_m3,
             Fx = 0.0 if parallel_stark else fi * np.sqrt(1.0 - mu**2)
             e_u, v_u = np.linalg.eigh(up.H0 + Fz * up.M_z + Fx * up.M_x)
             e_l, v_l = np.linalg.eigh(lo.H0 + Fz * lo.M_z + Fx * lo.M_x)
-            dE = (e_u[np.newaxis, :] - e_l[:, np.newaxis]) * radiator.unit_to_ev + radiator.E0_line
+            dE = (e_u[np.newaxis, :] - e_l[:, np.newaxis]) * radiator.unit_to_eV + radiator.E0_line
             if natural_width_mode == 'state_resolved':
                 natural = (HBAR / (2.0 * E_CHARGE)
                            * (((np.abs(v_l)**2).T @ rates_l)[:, np.newaxis]
                               + ((np.abs(v_u)**2).T @ rates_u)[np.newaxis, :]))
             else:
-                natural = np.full(dE.shape, shell_natural_ev)
+                natural = np.full(dE.shape, shell_natural_eV)
             width_u, width_l = w_u, w_l
             if electron_operator and not no_electrons:
                 scale_u, scale_l = radiator.electron_r2_scaling(v_u, v_l, r2_form)
@@ -363,7 +363,20 @@ def _radiator_sdts(radiator, B, fields, f_weights, mu_points, mu_weights, Ne_m3,
     return sdts
 
 
-def calculate_ffm_profile(n_u, n_l, Z, B, Ne_m3, Te_ev, Ti_ev, A_ion, energies_ev,
+def radiator_ffm_profile(radiator, Ne_m3, Te_eV, Ti_eV, energies_eV, A_ion=None, **options):
+    """FFM profile of a radiator, at the field it was built for.
+
+    Same as :func:`calculate_ffm_profile` with ``radiator=radiator``, without the
+    hydrogenic arguments ``n_u, n_l, Z`` (unused with a radiator) and with B taken
+    from the radiator. ``A_ion`` defaults to the radiator mass.
+    """
+    if getattr(radiator, "B", None) is None:
+        raise ValueError("the radiator has no field attribute B; use calculate_ffm_profile(..., radiator=...)")
+    return calculate_ffm_profile(None, None, None, radiator.B, Ne_m3, Te_eV, Ti_eV, A_ion, energies_eV,
+                                 radiator=radiator, **options)
+
+
+def calculate_ffm_profile(n_u, n_l, Z, B, Ne_m3, Te_eV, Ti_eV, A_ion, energies_eV,
                                   num_f=30, num_mu=10, max_beta=10.0, use_screening=True,
                                   quadratic_zeeman=True, fine_structure=True,
                                   numerical_inversion=False,
@@ -379,8 +392,8 @@ def calculate_ffm_profile(n_u, n_l, Z, B, Ne_m3, Te_ev, Ti_ev, A_ion, energies_e
                                   natural_width_mode='state_resolved',
                                   electron_interference=False,
                                   interference_diagnostics=None,
-                                  interference_group_tolerance_ev=None,
-                                  interference_group_width_tolerance_ev=None,
+                                  interference_group_tolerance_eV=None,
+                                  interference_group_width_tolerance_eV=None,
                                   interference_group_profile_rtol=1e-3,
                                   radiator=None, electron_operator=False):
     """Compute the dynamical Stark-Zeeman line profile using the Frequency Fluctuation Model.
@@ -421,10 +434,10 @@ def calculate_ffm_profile(n_u, n_l, Z, B, Ne_m3, Te_ev, Ti_ev, A_ion, energies_e
         Magnetic field [T]. B = 0 is fully supported.
     Ne_m3 : float
         Electron number density [m⁻³].
-    Te_ev : float
+    Te_eV : float
         Electron temperature [eV].  Used for Debye screening and electron
         impact width.
-    Ti_ev : float
+    Ti_eV : float
         Ion (emitter) temperature [eV].  Used both to compute the ion
         fluctuation rate ν_i and, when ``apply_doppler=True``, as the emitter
         thermal velocity for Doppler broadening.
@@ -444,7 +457,7 @@ def calculate_ffm_profile(n_u, n_l, Z, B, Ne_m3, Te_ev, Ti_ev, A_ion, energies_e
         Net radiator charge in units of e. ``None`` infers ``Z-1`` for a
         hydrogen-like radiator. The bundled Potekhin distribution currently
         uses only neutral versus charged-point status, not its magnitude.
-    energies_ev : array-like
+    energies_eV : array-like
         Photon energies at which to evaluate the profile [eV].
     num_f : int, optional
         Number of microfield quadrature points (default 30). Converge it jointly
@@ -513,16 +526,16 @@ def calculate_ffm_profile(n_u, n_l, Z, B, Ne_m3, Te_ev, Ti_ev, A_ion, energies_e
         When supplied with ``electron_interference=True``, clear and populate
         this mapping with one signed-residue diagnostic record per polarization
         channel ``q``. This does not change the calculated profile.
-    interference_group_tolerance_ev : float or None, optional
+    interference_group_tolerance_eV : float or None, optional
         Experimental alternative to modulus probabilities. When positive,
         group complex SDTs close in frequency and homogeneous width, require
         nonnegative grouped real residues, and use those residues as the
         Markov probabilities. The grouped static profile must reproduce the
         ungrouped profile within ``interference_group_profile_rtol``. No
         grouping is applied by default.
-    interference_group_width_tolerance_ev : float or None, optional
+    interference_group_width_tolerance_eV : float or None, optional
         Maximum width span within a group. Defaults to
-        ``interference_group_tolerance_ev`` when grouping is enabled.
+        ``interference_group_tolerance_eV`` when grouping is enabled.
     interference_group_profile_rtol : float, optional
         Maximum peak-normalized absolute difference allowed between grouped
         and ungrouped zero-fluctuation profiles (default ``1e-3``).
@@ -539,7 +552,7 @@ def calculate_ffm_profile(n_u, n_l, Z, B, Ne_m3, Te_ev, Ti_ev, A_ion, energies_e
     apply_doppler : bool, optional
         If True (default), convolve the accumulated profile with a Gaussian
         thermal Doppler kernel of 1/e half-width
-        σ_D = E₀ √(T_i / m_ion c²), using ``Ti_ev`` and ``A_ion``.
+        σ_D = E₀ √(T_i / m_ion c²), using ``Ti_eV`` and ``A_ion``.
         Set to False to obtain the purely Stark-Zeeman-broadened FFM profile
         without Doppler.
     sdt_bin_tol : float or None, optional
@@ -570,7 +583,7 @@ def calculate_ffm_profile(n_u, n_l, Z, B, Ne_m3, Te_ev, Ti_ev, A_ion, energies_e
 
     Returns
     -------
-    profile_pi : ndarray, shape like *energies_ev*
+    profile_pi : ndarray, shape like *energies_eV*
         π polarization component (Δm = m_u − m_l = 0; dipole channel q = 0).
     profile_sig_plus : ndarray
         σ+ polarization component (Δm = +1, blue-shifted at B > 0; dipole
@@ -599,7 +612,7 @@ def calculate_ffm_profile(n_u, n_l, Z, B, Ne_m3, Te_ev, Ti_ev, A_ion, energies_e
     Calisti, A. et al., Phys. Rev. A 42, 5433 (1990). — FFM formulation.
     Ferri, S., Peyrusse, O. & Calisti, A., Matter Radiat. Extremes 7, 015901 (2022).
     """
-    energies_ev, restore_grid = uniform_energy_grid(energies_ev, resample=apply_doppler and Ti_ev > 0)
+    energies_eV, restore_grid = uniform_energy_grid(energies_eV, resample=apply_doppler and Ti_eV > 0)
     if natural_width_mode not in ('state_resolved', 'shell_average'):
         raise ValueError(
             "natural_width_mode must be 'state_resolved' or 'shell_average'.")
@@ -610,24 +623,24 @@ def calculate_ffm_profile(n_u, n_l, Z, B, Ne_m3, Te_ev, Ti_ev, A_ion, energies_e
         if not isinstance(interference_diagnostics, MutableMapping):
             raise TypeError("interference_diagnostics must be a mutable mapping.")
         interference_diagnostics.clear()
-    if interference_group_tolerance_ev is not None:
+    if interference_group_tolerance_eV is not None:
         if not electron_interference:
             raise ValueError(
                 "interference grouping requires electron_interference=True.")
-        if interference_group_tolerance_ev <= 0:
+        if interference_group_tolerance_eV <= 0:
             raise ValueError(
-                "interference_group_tolerance_ev must be positive.")
-        if (interference_group_width_tolerance_ev is not None
-                and interference_group_width_tolerance_ev <= 0):
+                "interference_group_tolerance_eV must be positive.")
+        if (interference_group_width_tolerance_eV is not None
+                and interference_group_width_tolerance_eV <= 0):
             raise ValueError(
-                "interference_group_width_tolerance_ev must be positive.")
+                "interference_group_width_tolerance_eV must be positive.")
         if interference_group_profile_rtol < 0:
             raise ValueError(
                 "interference_group_profile_rtol must be nonnegative.")
-    elif interference_group_width_tolerance_ev is not None:
+    elif interference_group_width_tolerance_eV is not None:
         raise ValueError(
-            "interference_group_width_tolerance_ev requires "
-            "interference_group_tolerance_ev.")
+            "interference_group_width_tolerance_eV requires "
+            "interference_group_tolerance_eV.")
     if electron_interference:
         if sdt_frequency_dependent_width:
             raise ValueError(
@@ -650,6 +663,8 @@ def calculate_ffm_profile(n_u, n_l, Z, B, Ne_m3, Te_ev, Ti_ev, A_ion, energies_e
                 "electron models."
             )
     if radiator is not None:
+        from starkzee.static_profile import _check_radiator_field
+        _check_radiator_field(radiator, B)
         if electron_interference or sdt_frequency_dependent_width:
             raise NotImplementedError(
                 "the radiator path supports the diagonal electron widths only "
@@ -675,13 +690,13 @@ def calculate_ffm_profile(n_u, n_l, Z, B, Ne_m3, Te_ev, Ti_ev, A_ion, energies_e
     perturber_mass = A_ion if A_perturber is None else A_perturber
     # Background charge is not the radiator's nuclear charge.
     nu_i = calculate_ion_fluctuation_rate(
-        Ne_m3, Ti_ev, Z_bar, perturber_mass,
+        Ne_m3, Ti_eV, Z_bar, perturber_mass,
         A_emitter=emitter_amu, model=fluctuation_rate_model)
 
     # 2. Get microfield grid and weights
-    fields, f_weights = microfield_quadrature(Ne_m3, Te_ev, num_points=num_f,
+    fields, f_weights = microfield_quadrature(Ne_m3, Te_eV, num_points=num_f,
                                               max_beta=max_beta, use_screening=use_screening,
-                                              microfield_model=microfield_model, Ti_ev=Ti_ev,
+                                              microfield_model=microfield_model, Ti_eV=Ti_eV,
                                               custom_table_path=custom_table_path,
                                               charged=charged, emitter_charge=emitter_charge,
                                               Z_bar=Z_bar,
@@ -698,14 +713,14 @@ def calculate_ffm_profile(n_u, n_l, Z, B, Ne_m3, Te_ev, Ti_ev, A_ion, energies_e
         D_q_uncoupled = {q: D * a_mu for q, D in _uncoupled_dipole_matrices(n_u, n_l, Z).items()}
         r2_scale = a_mu**2                       # <r^2> in a_mu^2 on the a0-based electron model
         gamma_resonance_u = r2_scale * electron_impact_width_model(
-            0.0, Ne_m3, Te_ev, B, Z, n=n_u, electron_model=electron_model)
+            0.0, Ne_m3, Te_eV, B, Z, n=n_u, electron_model=electron_model)
         gamma_resonance_l = (r2_scale * electron_impact_width_model(
-            0.0, Ne_m3, Te_ev, B, Z, n=n_l, electron_model=electron_model)
+            0.0, Ne_m3, Te_eV, B, Z, n=n_l, electron_model=electron_model)
             if n_l > 1 else 0.0)
         ppp_impact_coefficient = None
         if electron_interference:
             ppp_impact_coefficient = r2_scale * electron_impact_collision_coefficient(
-                Ne_m3, Te_ev, B, Z, n=n_u)
+                Ne_m3, Te_eV, B, Z, n=n_u)
         if natural_width_mode == 'state_resolved':
             natural_rates_u_basis = natural_decay_rates(n_u, Z, A_ion)
             natural_rates_l_basis = natural_decay_rates(n_l, Z, A_ion)
@@ -713,7 +728,7 @@ def calculate_ffm_profile(n_u, n_l, Z, B, Ne_m3, Te_ev, Ti_ev, A_ion, energies_e
             gamma_upper = sum(einstein_a(n_u, k, Z, A_ion) for k in range(1, n_u))
             gamma_lower = (sum(einstein_a(n_l, k, Z, A_ion) for k in range(1, n_l))
                            if n_l > 1 else 0.0)
-            shell_natural_ev = HBAR * (gamma_upper + gamma_lower) / 2.0 / E_CHARGE
+            shell_natural_eV = HBAR * (gamma_upper + gamma_lower) / 2.0 / E_CHARGE
 
         # Accumulate Stark-Dressed Transitions (SDTs)
         sdt_list = {0: [], 1: [], -1: []}
@@ -753,7 +768,7 @@ def calculate_ffm_profile(n_u, n_l, Z, B, Ne_m3, Te_ev, Ti_ev, A_ion, energies_e
                 if electron_interference:
                     natural_for_operator = (natural_widths
                                             if natural_width_mode == 'state_resolved'
-                                            else shell_natural_ev)
+                                            else shell_natural_eV)
                     frequencies, widths, complex_strengths = ppp_complex_sdts(
                         dE, sz_vectors_u, sz_vectors_l, D_q_uncoupled,
                         n_u, n_l, Z, ppp_impact_coefficient,
@@ -786,10 +801,10 @@ def calculate_ffm_profile(n_u, n_l, Z, B, Ne_m3, Te_ev, Ti_ev, A_ion, energies_e
                             "frequency": dE[j, i],
                             "natural_width": (natural_widths[j, i]
                                               if natural_width_mode == 'state_resolved'
-                                              else shell_natural_ev),
+                                              else shell_natural_eV),
                         })
     else:
-        sdt_list = _radiator_sdts(radiator, B, fields, f_weights, mu_points, mu_weights, Ne_m3, Te_ev,
+        sdt_list = _radiator_sdts(radiator, B, fields, f_weights, mu_points, mu_weights, Ne_m3, Te_eV,
                                   electron_model, electron_operator, natural_width_mode, parallel_stark)
                         
     output_profiles = {}
@@ -801,17 +816,17 @@ def calculate_ffm_profile(n_u, n_l, Z, B, Ne_m3, Te_ev, Ti_ev, A_ion, energies_e
     gamma_resonance = None
     if radiator is not None:
         gamma_resonance = 0.0            # the radiator SDT widths already hold the electron part
-        reference_energy_ev = radiator.E0_physical
+        reference_energy_eV = radiator.E0_physical
     else:
         if not sdt_frequency_dependent_width:
             gamma_resonance = gamma_resonance_u + gamma_resonance_l
-        reference_energy_ev = line_reference_energy(
+        reference_energy_eV = line_reference_energy(
             n_u, n_l, Z, A_ion, use_empirical_data, atom)
     
     for q in [0, 1, -1]:
         sdts = sdt_list[q]
         if not sdts:
-            output_profiles[q] = np.zeros_like(energies_ev)
+            output_profiles[q] = np.zeros_like(energies_eV)
             continue
             
         intensities = np.array([item["intensity"] for item in sdts])
@@ -823,24 +838,24 @@ def calculate_ffm_profile(n_u, n_l, Z, B, Ne_m3, Te_ev, Ti_ev, A_ion, energies_e
             gamma_k = np.array([item["collision_width"] for item in sdts])
             r_q_sq = float(np.sum(intensities))
             if r_q_sq <= 1e-15:
-                output_profiles[q] = np.zeros_like(energies_ev)
+                output_profiles[q] = np.zeros_like(energies_eV)
                 continue
             strengths = intensities + 1j * dispersions
             if interference_diagnostics is not None:
                 interference_diagnostics[q] = summarize_complex_sdt_probabilities(
                     frequencies, gamma_k, strengths)
-            if interference_group_tolerance_ev is not None:
+            if interference_group_tolerance_eV is not None:
                 ungrouped_frequencies = frequencies
                 ungrouped_gamma = gamma_k
                 ungrouped_strengths = strengths
                 frequencies, gamma_k, strengths, group_sizes = group_complex_sdts(
                     frequencies, gamma_k, strengths,
-                    interference_group_tolerance_ev,
-                    interference_group_width_tolerance_ev)
+                    interference_group_tolerance_eV,
+                    interference_group_width_tolerance_eV)
                 grouped_static = _complex_ffm_profile_analytical(
-                    energies_ev, frequencies, gamma_k, strengths, 0.0)
+                    energies_eV, frequencies, gamma_k, strengths, 0.0)
                 ungrouped_static = _complex_ffm_profile_analytical(
-                    energies_ev, ungrouped_frequencies, ungrouped_gamma,
+                    energies_eV, ungrouped_frequencies, ungrouped_gamma,
                     ungrouped_strengths, 0.0)
                 profile_scale = max(float(np.max(np.abs(ungrouped_static))),
                                     np.finfo(float).tiny)
@@ -867,9 +882,9 @@ def calculate_ffm_profile(n_u, n_l, Z, B, Ne_m3, Te_ev, Ti_ev, A_ion, energies_e
                     )
                 if interference_diagnostics is not None:
                     grouped_dynamic = _complex_ffm_profile_analytical(
-                        energies_ev, frequencies, gamma_k, strengths, nu_i)
+                        energies_eV, frequencies, gamma_k, strengths, nu_i)
                     modulus_dynamic = _complex_ffm_profile_analytical(
-                        energies_ev, ungrouped_frequencies, ungrouped_gamma,
+                        energies_eV, ungrouped_frequencies, ungrouped_gamma,
                         ungrouped_strengths, nu_i)
                     dynamic_scale = max(
                         float(np.max(np.abs(modulus_dynamic))),
@@ -884,7 +899,7 @@ def calculate_ffm_profile(n_u, n_l, Z, B, Ne_m3, Te_ev, Ti_ev, A_ion, energies_e
                             / dynamic_scale),
                     }
             output_profiles[q] = _complex_ffm_profile_analytical(
-                energies_ev, frequencies, gamma_k, strengths, nu_i)
+                energies_eV, frequencies, gamma_k, strengths, nu_i)
             continue
 
         # Optional SDT binning: merge near-degenerate transitions to shrink N.
@@ -902,14 +917,14 @@ def calculate_ffm_profile(n_u, n_l, Z, B, Ne_m3, Te_ev, Ti_ev, A_ion, energies_e
             natural_widths = (binned_wn[keep] / binned_I[keep])
 
         if sdt_frequency_dependent_width:
-            sdt_detuning = frequencies - reference_energy_ev
+            sdt_detuning = frequencies - reference_energy_eV
             r2_scale = 1.0 / reduced_mass_factor(Z, A_ion)**2
             gamma_k = r2_scale * electron_impact_width_model(
-                sdt_detuning, Ne_m3, Te_ev, B, Z, n=n_u,
+                sdt_detuning, Ne_m3, Te_eV, B, Z, n=n_u,
                 electron_model=electron_model)
             if n_l > 1:
                 gamma_k += r2_scale * electron_impact_width_model(
-                    sdt_detuning, Ne_m3, Te_ev, B, Z, n=n_l,
+                    sdt_detuning, Ne_m3, Te_eV, B, Z, n=n_l,
                     electron_model=electron_model)
             gamma_k = np.asarray(gamma_k, dtype=float) + natural_widths
         else:
@@ -917,11 +932,11 @@ def calculate_ffm_profile(n_u, n_l, Z, B, Ne_m3, Te_ev, Ti_ev, A_ion, energies_e
 
         r_q_sq = np.sum(intensities)
         if r_q_sq <= 1e-15:
-            output_profiles[q] = np.zeros_like(energies_ev)
+            output_profiles[q] = np.zeros_like(energies_eV)
             continue
             
         normalized_intensities = intensities / r_q_sq
-        M = len(energies_ev)
+        M = len(energies_eV)
         N = len(intensities)   # post-binning count (== len(sdts) when unbinned)
 
         # Per-q solver choice: a LinAlgError fallback must not silently switch
@@ -933,7 +948,7 @@ def calculate_ffm_profile(n_u, n_l, Z, B, Ne_m3, Te_ev, Ti_ev, A_ion, energies_e
             # M_mj = delta_mj * (1j * (omega - w_j) + nu_i + gamma_j) - nu_i * p_m
             # We solve M X = p, where p is the normalized intensities.
             # The profile is then (r_q_sq / pi) * Re( sum_j X_j ).
-            diag_term = 1j * (energies_ev[:, np.newaxis] - frequencies[np.newaxis, :]) + (nu_i + gamma_k) # shape (M, N)
+            diag_term = 1j * (energies_eV[:, np.newaxis] - frequencies[np.newaxis, :]) + (nu_i + gamma_k) # shape (M, N)
             
             # Build (M, N, N) stacked matrices
             A = (diag_term[:, :, np.newaxis] * np.eye(N)[np.newaxis, :, :] 
@@ -953,7 +968,7 @@ def calculate_ffm_profile(n_u, n_l, Z, B, Ne_m3, Te_ev, Ti_ev, A_ion, energies_e
 
         if not use_inversion or N <= 1:
             # Analytical Sherman-Morrison solver
-            omega_diff = energies_ev[:, np.newaxis] - frequencies[np.newaxis, :]
+            omega_diff = energies_eV[:, np.newaxis] - frequencies[np.newaxis, :]
             S_omega = np.sum(normalized_intensities[np.newaxis, :] / (nu_i + gamma_k + 1j * omega_diff), axis=1)
 
             numerator = S_omega
@@ -965,17 +980,17 @@ def calculate_ffm_profile(n_u, n_l, Z, B, Ne_m3, Te_ev, Ti_ev, A_ion, energies_e
     # Thermal Doppler broadening: FFT convolution with Gaussian of 1/e half-width
     # σ_D = E₀ √(T_i / m_ion c²).  Uses zero-padded rfft to avoid wrap-around
     # artifacts, matching the strategy in calculate_static_profile.
-    if apply_doppler and Ti_ev > 0:
+    if apply_doppler and Ti_eV > 0:
         if emitter_amu is None:
             raise ValueError("Doppler broadening needs the emitter mass (A_ion or the radiator's mass_amu).")
-        mc2_ev = emitter_amu * _ATOMIC_MASS * (_C_LIGHT ** 2) / E_CHARGE
-        # Use the physical (analytic) gross-structure line center, not mean(energies_ev):
+        mc2_eV = emitter_amu * _ATOMIC_MASS * (_C_LIGHT ** 2) / E_CHARGE
+        # Use the physical (analytic) gross-structure line center, not mean(energies_eV):
         # the latter depends on the requested observation window, not on the emitter.
-        sigma_D = reference_energy_ev * np.sqrt(Ti_ev / mc2_ev)
+        sigma_D = reference_energy_eV * np.sqrt(Ti_eV / mc2_eV)
         if sigma_D > 0:
-            n_pts = len(energies_ev)
+            n_pts = len(energies_eV)
             n_pad = 2 * n_pts
-            dx = abs(energies_ev[1] - energies_ev[0])
+            dx = abs(energies_eV[1] - energies_eV[0])
             k = np.fft.rfftfreq(n_pad, d=dx)
             fft_filter = np.exp(-2.0 * np.pi**2 * sigma_D**2 * k**2)
             padded = np.zeros(n_pad)

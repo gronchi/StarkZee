@@ -6,7 +6,7 @@ import pytest
 
 from starkzee.angular import wigner_6j
 from starkzee.he_i import (
-    LOWER_2, SINGLETS_4, UPPER_4, forbidden_component_energy_ev, he_i_4471, load_he_i_triplets, nist_multiplet_reduced,
+    LOWER_2, SINGLETS_4, UPPER_4, forbidden_component_energy_eV, he_i_4471, load_he_i_triplets, nist_multiplet_reduced,
 )
 from starkzee.ls_radiator import reduced_element
 from starkzee.static_profile import calculate_static_profile
@@ -38,20 +38,20 @@ def test_radiator_structure(data):
     assert len(he_i_4471(1.0, data=data, singlets=True).states[0]) == 48 + sum(
         int(2 * J + 1) for k in SINGLETS_4 for J in data["terms"][k].energies_cm)
     assert abs(r.couplings[("4d 3D", "2p 3P")]) == pytest.approx(nist_multiplet_reduced(data))
-    assert r.line_energy_ev == pytest.approx(2.771986, abs=2e-6)          # 447.1 nm
-    assert forbidden_component_energy_ev(data) - r.line_energy_ev == pytest.approx(7.40 / 8065.544, rel=2e-3)
+    assert r.line_energy_eV == pytest.approx(2.771986, abs=2e-6)          # 447.1 nm
+    assert forbidden_component_energy_eV(data) - r.line_energy_eV == pytest.approx(7.40 / 8065.544, rel=2e-3)
 
 
 def test_doppler_width_uses_the_radiator_mass():
     from scipy.constants import atomic_mass, c, e
     r = he_i_4471(0.0)
-    E0 = r.line_energy_ev
+    E0 = r.line_energy_eV
     sigma = E0 * np.sqrt(20.0 / (r.mass_amu * atomic_mass * c**2 / e))     # Ti = 20 eV
     grid = np.linspace(E0 - 8 * sigma, E0 + 8 * sigma, 2001)
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
         pi, sp, sm = calculate_static_profile(4, 2, 1, 0.0, 1e14, 5.0, grid, num_f=4, num_mu=2,
-                                              radiator=r, Ti_ev=20.0, species="H")   # species ignored
+                                              radiator=r, Ti_eV=20.0, species="H")   # species ignored
     tot = pi + 0.5 * (sp + sm)
     # Doppler-dominated: second moment of the profile ~ sigma^2 (fine structure is << sigma)
     mean = np.trapezoid(grid * tot, grid) / np.trapezoid(tot, grid)
@@ -61,7 +61,7 @@ def test_doppler_width_uses_the_radiator_mass():
 
 def _forbidden_ratio_and_peak(ne, B=0.0):
     r = he_i_4471(B)
-    E_a, E_f = r.line_energy_ev, forbidden_component_energy_ev()
+    E_a, E_f = r.line_energy_eV, forbidden_component_energy_eV()
     grid = np.linspace(E_a - 3e-3, E_a + 4e-3, 1401)
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")

@@ -51,7 +51,7 @@ def field_free_data():
 
 def dressed_data():
     # DRESSED_BEGIN
-    lp = LineProfile(3, 2, B=5.0, Ne_m3=1e20, Te_ev=5.0, species="H")
+    lp = LineProfile(3, 2, B=5.0, Ne_m3=1e20, Te_eV=5.0, species="H")
     radial_3d = lp.radial_wavefunction(np.array([1.0, 5.0]), l=2)
     radial_3d_2p = lp.radial_dipole(l_u=2, l_l=1)
     shell_rate = lp.field_free_einstein_a_s
@@ -85,7 +85,7 @@ def stark_map_data():
     for result in maps:
         np.testing.assert_allclose(result.highlights.sum(axis=1), 1.0, atol=2e-14)
         assert result.mj == 0.5
-        assert result.energies_ev.shape == (161, 24)
+        assert result.energies_eV.shape == (161, 24)
     return maps
 
 
@@ -114,9 +114,9 @@ def field_free_figure(data):
 def dressed_figure(data):
     lp, tr, transition_rates, upper_rates, shell_rate = data
     fig, axes = plt.subplots(1, 2, figsize=(10.4, 4.15), layout="constrained")
-    detuning_mev = tr.detuning_ev * 1e3
-    for q, label, color in ((0, r"$\pi$", BLUE), (-1, r"$\sigma^+$", ORANGE), (1, r"$\sigma^-$", TEAL)):
-        select = tr.q == q
+    detuning_mev = tr.detuning_eV * 1e3
+    for dm, label, color in ((0, r"$\pi$", BLUE), (1, r"$\sigma^+$", ORANGE), (-1, r"$\sigma^-$", TEAL)):
+        select = tr.delta_m == dm
         axes[0].vlines(detuning_mev[select], 0, tr.strength[select],
                        colors=color, linewidth=1.3, alpha=0.8, label=label)
     axes[0].set(xlabel="Detuning from physical reference (meV)",
@@ -182,8 +182,8 @@ def main():
         print(path)
     print(f'Balmer-alpha strength sum: {dressed[1].strength.sum():.8f} a0^2')
     print(f'Shell-averaged H-alpha rate: {dressed[4]:.8g} s^-1')
-    print(f'Each map: {maps[0].energies_ev.shape[0]} fields, '
-          f'{maps[0].energies_ev.shape[1]} selected basis states')
+    print(f'Each map: {maps[0].energies_eV.shape[0]} fields, '
+          f'{maps[0].energies_eV.shape[1]} selected basis states')
 
 
 if __name__ == '__main__':

@@ -26,7 +26,7 @@ from starkzee.radiator import (
     build_hamiltonian, line_strength, oscillator_strength, radial_r2_element,
 )
 from starkzee.static_profile import build_stark_matrix
-from starkzee.utils import RYDBERG_EV, reduced_mass_rydberg_ev
+from starkzee.utils import RYDBERG_EV, reduced_mass_rydberg_eV
 from starkzee.microfield import calculate_normal_field
 
 
@@ -183,9 +183,9 @@ def test_strength_breakdown_closes_globally_and_in_spectral_window():
     assert abs(global_result["interference"]) < 1e-12
     assert abs(global_result["closure_error"]) < 1e-12
 
-    center = reduced_mass_rydberg_ev(1, 1) * (1 / 2**2 - 1 / 4**2)
+    center = reduced_mass_rydberg_eV(1, 1) * (1 / 2**2 - 1 / 4**2)
     mask = transition_energy_mask(
-        upper_energies, lower_energies, center, half_width_ev=0.2)
+        upper_energies, lower_energies, center, half_width_eV=0.2)
     window_result = transition_strength_breakdown(total, target, mask)
     assert window_result["total"] > 0.0
     assert abs(window_result["closure_error"]) < 1e-12
@@ -213,7 +213,7 @@ def test_single_pair_oscillator_strength_matches_production(n_u, n_l):
 def test_transition_energy_mask_excludes_negative_and_outside_transitions():
     mask = transition_energy_mask(
         np.array([1.0, 3.0]), np.array([0.0, 2.0]),
-        center_ev=1.0, half_width_ev=0.01)
+        center_eV=1.0, half_width_eV=0.01)
     np.testing.assert_array_equal(mask, [[True, False], [False, True]])
 
 
@@ -221,14 +221,14 @@ def test_transition_diagnostic_rejects_overlapping_radiating_spaces():
     with pytest.raises(ValueError, match="lower_n not in shells"):
         multishell_transition_diagnostics(
             (2, 3, 4), target_n=4, lower_n=2, Z=1, B=500.0,
-            field=1e7, angle_deg=0.0, half_width_ev=0.2)
+            field=1e7, angle_deg=0.0, half_width_eV=0.2)
 
 
 def test_convergence_report_uses_maximal_disjoint_basis_per_angle():
     report = multishell_convergence_report(
         target_n=4, lower_n=2, Z=1, B=500.0, field=1e7,
-        half_width_ev=0.2, max_lower_padding=3, max_upper_padding=1,
-        angles_deg=(0.0, 90.0), energy_tolerance_ev=1e-12,
+        half_width_eV=0.2, max_lower_padding=3, max_upper_padding=1,
+        angles_deg=(0.0, 90.0), energy_tolerance_eV=1e-12,
         gf_relative_tolerance=1e-12)
     assert report["case"]["effective_max_lower_padding"] == 1
     assert len(report["rows"]) == 2 * 2 * 2
@@ -255,11 +255,11 @@ def test_registered_hbeta_cutoff_meets_declared_case_specific_tolerances(
     tolerances = case["tolerances"]
     report = multishell_convergence_report(
         target_n=case["target_n"], lower_n=case["lower_n"], Z=case["Z"],
-        B=case["B_T"], field=field, half_width_ev=case["half_window_ev"],
+        B=case["B_T"], field=field, half_width_eV=case["half_window_eV"],
         max_lower_padding=reference["lower"],
         max_upper_padding=reference["upper"],
         angles_deg=case["angles_deg"],
-        energy_tolerance_ev=tolerances["tracked_energy_abs_ev"],
+        energy_tolerance_eV=tolerances["tracked_energy_abs_eV"],
         gf_relative_tolerance=tolerances["gf_target_and_total_relative"],
     )
     passing = case["minimum_tested_passing_padding"]

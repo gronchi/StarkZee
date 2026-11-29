@@ -9,7 +9,7 @@ class ParsedAtomicLevel:
     """Atomic level loaded from an external file/database."""
     index:     int
     name:      str
-    energy_ev: float
+    energy_eV: float
     g:         int    # statistical weight 2J+1
     n:         int    # principal quantum number
     l:         int    # orbital angular momentum
@@ -17,14 +17,14 @@ class ParsedAtomicLevel:
     def __post_init__(self):
         self.index     = int(self.index)
         self.name      = str(self.name)
-        self.energy_ev = float(self.energy_ev)
+        self.energy_eV = float(self.energy_eV)
         self.g         = int(self.g)
         self.n         = int(self.n)
         self.l         = int(self.l)
 
     def __repr__(self):
         return (f"Level(idx={self.index}, {self.name}, "
-                f"E={self.energy_ev:.3f} eV, g={self.g}, n={self.n}, l={self.l})")
+                f"E={self.energy_eV:.3f} eV, g={self.g}, n={self.n}, l={self.l})")
 
 
 @dataclass
@@ -47,7 +47,7 @@ def load_atomic_database(levels_file_path, transitions_file_path):
     """Loads and parses levels and transition dipoles from tabular text files.
     
     Format of levels file:
-    # index  name  energy_ev  g  n  l
+    # index  name  energy_eV  g  n  l
     1        1s    0.0        2  1  0
     2        2s    10.2       2  2  0
     3        2p    10.201     6  2  1
@@ -71,7 +71,7 @@ def load_atomic_database(levels_file_path, transitions_file_path):
                 level = ParsedAtomicLevel(
                     index=idx,
                     name=parts[1],
-                    energy_ev=parts[2],
+                    energy_eV=parts[2],
                     g=parts[3],
                     n=parts[4],
                     l=parts[5]

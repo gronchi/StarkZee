@@ -12,7 +12,7 @@ sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")
 
 from starkzee.radiator import build_hamiltonian, diagonalize_hamiltonian, build_basis
 from scipy.constants import fine_structure as FINE_STRUCTURE
-from starkzee.utils import orbital_g_factor, reduced_mass_rydberg_ev, BOHR_MAGNETON_EV_T, RYDBERG_EV, G_S
+from starkzee.utils import orbital_g_factor, reduced_mass_rydberg_eV, BOHR_MAGNETON_EV_T, RYDBERG_EV, G_S
 
 
 def relerr(got, ref):
@@ -102,7 +102,7 @@ def test_zeeman_n2_l1_splits_into_multiple():
     g_s = G_S
 
     evals, _ = diagonalize_hamiltonian(n=2, Z=Z, B=B, quadratic_zeeman=False)
-    E_centroid = -(Z**2) * reduced_mass_rydberg_ev(Z) / 4.0
+    E_centroid = -(Z**2) * reduced_mass_rydberg_eV(Z) / 4.0
 
     # The extremal Zeeman state has ml=+1, ms=+1/2:
     # ΔE_max = μ_B × B × (1 + g_s × 0.5)
@@ -147,7 +147,7 @@ def test_larmor_frequency_relation():
     # Orbital term:
     zeeman_gap = 2.0 * orbital_g_factor(Z) * BOHR_MAGNETON_EV_T * B   # = 2 g_L μ_B B
     # SOC Lz·Sz diagonal: ξ × ml × ms → gap contribution = ξ × (1-(-1)) × 0.5 = ξ
-    xi = (Z**4) * (FINE_STRUCTURE**2) * reduced_mass_rydberg_ev(Z) / (2**3 * 1 * 2 * 1.5)
+    xi = (Z**4) * (FINE_STRUCTURE**2) * reduced_mass_rydberg_eV(Z) / (2**3 * 1 * 2 * 1.5)
     soc_correction = xi  # (ml_+ - ml_-) × ms × ξ
     expected = zeeman_gap + soc_correction
 

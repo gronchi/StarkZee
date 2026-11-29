@@ -51,10 +51,10 @@ The metric functions are also reusable directly:
        compare_profiles, coordinate_jacobian_metrics, profile_metrics,
    )
 
-   metrics = profile_metrics(energy_ev, (pi, sigma_plus, sigma_minus))
+   metrics = profile_metrics(energy_eV, (pi, sigma_plus, sigma_minus))
    delta = compare_profiles(reference_energy, reference_components,
                             candidate_energy, candidate_components,
-                            sample_energies_ev=selected_energies)
+                            sample_energies_eV=selected_energies)
    jacobians = coordinate_jacobian_metrics(
        reference_energy, reference_components)
 

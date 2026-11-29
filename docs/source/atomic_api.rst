@@ -66,7 +66,7 @@ Import NumPy as ``np`` before running the following excerpt:
      - :math:`\mathrm{s}^{-1}`
      - E1 rate into the specified lower shell, averaged over the full upper
        shell, including spin.
-   * - ``einstein_a_from_strength(energy_ev, strength_a0_squared)``
+   * - ``einstein_a_from_strength(energy_eV, strength_a0_squared)``
      - :math:`\mathrm{s}^{-1}`
      - E1 rate for a specified photon energy and squared dipole; supports
        NumPy broadcasting.
@@ -130,7 +130,7 @@ The discrete result exposes the following arrays:
 
    * - Attribute on ``lp.discrete``
      - Interpretation
-   * - ``energy_ev``, ``detuning_ev``
+   * - ``energy_eV``, ``detuning_eV``
      - Photon energy and detuning from the physical line reference, in eV.
    * - ``wavelength_nm``, ``frequency_thz``, ``wavenumber_cm``
      - The same transitions in the named spectral units.
@@ -222,12 +222,12 @@ For example, display the first result with:
    The color is squared target overlap, rather than a population or line
    strength. :math:`3\times10^6` V/m corresponds to :math:`3\times10^4` V/cm.
 
-``result.energies_ev`` has shape ``(number_of_fields, number_of_states)``
+``result.energies_eV`` has shape ``(number_of_fields, number_of_states)``
 and stores absolute bound-state energies relative to ionization.
 ``result.highlights`` has the same shape and stores
 :math:`|\langle\mathrm{target}|\psi\rangle|^2`. These weights sum to one
 at each field when a target is supplied, and are zero without a target.
-``zero_field_energies_ev`` is calculated at zero electric field even if the
+``zero_field_energies_eV`` is calculated at zero electric field even if the
 input sweep does not contain zero.
 
 Use ``result.shifted_energies()`` to convert to ``eV``, ``meV``, ``GHz``, or
@@ -238,7 +238,7 @@ Other reference choices are ``'lowest_zero_field'``, ``'ionization'``, and a
 numeric reference energy in eV. A map without a target must choose one of
 these other references when calling ``plot`` or ``shifted_energies``.
 
-``dominant_target_indices`` and ``dominant_target_energy_ev`` select the
+``dominant_target_indices`` and ``dominant_target_energy_eV`` select the
 largest instantaneous target overlap independently at each field. They may
 jump between branches and do not perform adiabatic state tracking. Check
 convergence by enlarging ``shells`` and any ``max_l`` cutoff for the field

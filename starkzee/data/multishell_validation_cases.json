@@ -13,7 +13,7 @@
       "beta_F0": 1.0,
       "field_definition": "calculate_normal_field(Ne_m3, Z_bar=1)[0]",
       "F_V_per_m": 8061407.450458215,
-      "half_window_ev": 0.2,
+      "half_window_eV": 0.2,
       "angles_deg": [0.0, 45.0, 90.0],
       "reference_padding": {
         "lower": 1,
@@ -21,7 +21,7 @@
         "shells": [3, 4, 5, 6, 7]
       },
       "tolerances": {
-        "tracked_energy_abs_ev": 1e-5,
+        "tracked_energy_abs_eV": 1e-5,
         "gf_target_and_total_relative": 0.001
       },
       "minimum_tested_passing_padding": {
@@ -47,7 +47,7 @@
       "beta_F0": 0.0,
       "field_definition": "beta_F0 * calculate_normal_field(Ne_m3, Z_bar=1)[0]",
       "F_V_per_m": 0.0,
-      "half_window_ev": 0.2,
+      "half_window_eV": 0.2,
       "angles_deg": [0.0, 45.0, 90.0],
       "reference_padding": {
         "lower": 1,
@@ -55,7 +55,7 @@
         "shells": [3, 4, 5, 6, 7]
       },
       "tolerances": {
-        "tracked_energy_abs_ev": 1e-5,
+        "tracked_energy_abs_eV": 1e-5,
         "gf_target_and_total_relative": 0.001
       },
       "minimum_tested_passing_padding": {
@@ -81,7 +81,7 @@
       "beta_F0": 3.0,
       "field_definition": "beta_F0 * calculate_normal_field(Ne_m3, Z_bar=1)[0]",
       "F_V_per_m": 24184222.351374645,
-      "half_window_ev": 0.2,
+      "half_window_eV": 0.2,
       "angles_deg": [0.0, 45.0, 90.0],
       "reference_padding": {
         "lower": 1,
@@ -89,7 +89,7 @@
         "shells": [3, 4, 5, 6, 7]
       },
       "tolerances": {
-        "tracked_energy_abs_ev": 1e-5,
+        "tracked_energy_abs_eV": 1e-5,
         "gf_target_and_total_relative": 0.001
       },
       "minimum_tested_passing_padding": {
@@ -115,7 +115,7 @@
       "beta_F0": 0.0,
       "field_definition": "beta_F0 * calculate_normal_field(Ne_m3, Z_bar=1)[0]",
       "F_V_per_m": 0.0,
-      "half_window_ev": 0.2,
+      "half_window_eV": 0.2,
       "angles_deg": [0.0, 45.0, 90.0],
       "reference_padding": {
         "lower": 1,
@@ -123,7 +123,7 @@
         "shells": [3, 4, 5, 6, 7, 8]
       },
       "tolerances": {
-        "tracked_energy_abs_ev": 1e-5,
+        "tracked_energy_abs_eV": 1e-5,
         "gf_target_and_total_relative": 0.001
       },
       "minimum_tested_passing_padding": {
@@ -149,7 +149,7 @@
       "beta_F0": 3.0,
       "field_definition": "beta_F0 * calculate_normal_field(Ne_m3, Z_bar=1)[0]",
       "F_V_per_m": 24184222.351374645,
-      "half_window_ev": 0.2,
+      "half_window_eV": 0.2,
       "angles_deg": [0.0, 45.0, 90.0],
       "reference_padding": {
         "lower": 1,
@@ -157,7 +157,7 @@
         "shells": [3, 4, 5, 6, 7, 8, 9]
       },
       "tolerances": {
-        "tracked_energy_abs_ev": 1e-5,
+        "tracked_energy_abs_eV": 1e-5,
         "gf_target_and_total_relative": 0.001
       },
       "minimum_tested_passing_padding": {

@@ -8,10 +8,10 @@ from starkzee.jlevel_radiator import JLevelTransition
 from starkzee.level_data import E1Element, JLevel, LevelData
 from starkzee.ls_radiator import LSTransition, ls_level_data
 from starkzee.static_profile import calculate_static_profile
-from starkzee.utils import G_S, wavenumber_cm_to_energy_ev
+from starkzee.utils import G_S, wavenumber_cm_to_energy_eV
 from tests.test_44_ls_radiator import hydrogen_terms
 
-CM_TO_EV = float(wavenumber_cm_to_energy_ev(1.0))
+CM_TO_EV = float(wavenumber_cm_to_energy_eV(1.0))
 
 
 def hydrogen_couplings(up, lo, n_u, n_l):
@@ -42,9 +42,9 @@ def pair():
 def _reference(terms, couplings, B, g_L, g_s, A0_cm):
     """Independent |term J M> construction (cm^-1) with ls_radiator's _zeeman_operator / _dipole_element."""
     from starkzee.ls_radiator import _Basis, _dipole_element, _zeeman_operator
-    from starkzee.utils import BOHR_MAGNETON_EV_T, energy_ev_to_wavenumber_cm
+    from starkzee.utils import BOHR_MAGNETON_EV_T, energy_eV_to_wavenumber_cm
     basis = _Basis(list(terms))
-    H = np.diag(basis.energies) + BOHR_MAGNETON_EV_T * float(energy_ev_to_wavenumber_cm(1.0)) * B \
+    H = np.diag(basis.energies) + BOHR_MAGNETON_EV_T * float(energy_eV_to_wavenumber_cm(1.0)) * B \
         * _zeeman_operator(basis, g_L, g_s)
     H = H - basis.energies.mean() * np.eye(len(H))
     labels = [t.label for t in basis.terms]
@@ -70,12 +70,12 @@ def _reference(terms, couplings, B, g_L, g_s, A0_cm):
 
 @pytest.mark.parametrize("B", [0.0, 2.0, 8.0])
 def test_matrices_equal_independent_ls_construction(pair, B):
-    from starkzee.utils import A0, energy_ev_to_wavenumber_cm
+    from starkzee.utils import A0, energy_eV_to_wavenumber_cm
     up, lo, c = pair
     data, iu, il = ls_level_data(up, lo, c, g_L=1.0, g_s=G_S)
     jl = JLevelTransition(data, iu, il, B)
     ls = LSTransition(up, lo, c, B, g_L=1.0, g_s=G_S)
-    A0_cm = A0 * float(energy_ev_to_wavenumber_cm(1.0))
+    A0_cm = A0 * float(energy_eV_to_wavenumber_cm(1.0))
     for terms, m, m_ls in ((up, jl.upper, ls.upper), (lo, jl.lower, ls.lower)):
         H, z, x = _reference(terms, c, B, 1.0, G_S, A0_cm)
         np.testing.assert_allclose(m.H0, H * CM_TO_EV, atol=1e-15)
@@ -89,11 +89,11 @@ def test_matrices_equal_independent_ls_construction(pair, B):
 def test_profiles_equal_ls_radiator(pair):
     up, lo, c = pair
     B, widths = 2.0, (2e-5, 1e-5)
-    ls = LSTransition(up, lo, c, B, g_L=1.0, g_s=G_S, electron_widths_ev=widths)
+    ls = LSTransition(up, lo, c, B, g_L=1.0, g_s=G_S, electron_widths_eV=widths)
     data, iu, il = ls_level_data(up, lo, c, g_L=1.0, g_s=G_S)
-    jl = JLevelTransition(data, iu, il, B, electron_widths_ev=widths)
+    jl = JLevelTransition(data, iu, il, B, electron_widths_eV=widths)
     grid = np.linspace(1.8885, 1.8910, 301)
-    kw = dict(Ne_m3=1e20, Te_ev=5.0, energies_ev=grid, num_f=5, num_mu=3, frequency_dependent_width=False)
+    kw = dict(Ne_m3=1e20, Te_eV=5.0, energies_eV=grid, num_f=5, num_mu=3, frequency_dependent_width=False)
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
         ref = calculate_static_profile(3, 2, 1, B, radiator=ls, **kw)

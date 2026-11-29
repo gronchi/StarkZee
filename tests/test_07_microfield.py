@@ -245,7 +245,7 @@ def test_potekhin_normalization():
 def test_calculate_coupling_parameter():
     """Test coupling parameter calculation."""
     # Compute for some physical case and check
-    # Let Z_bar=1, Ti_ev=10 eV, R_ii = 1e-9 m
+    # Let Z_bar=1, Ti_eV=10 eV, R_ii = 1e-9 m
     gamma = calculate_coupling_parameter(1.0, 10.0, 1e-9)
     # expected: (1^2 * e) / (4 * pi * eps_0 * 10 * 1e-9)
     expected = E_CHARGE / (4.0 * np.pi * EPSILON_0 * 10.0 * 1e-9)

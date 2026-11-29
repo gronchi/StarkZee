@@ -20,7 +20,7 @@ Input formats
 fac   FAC ASCII tables (e.g. ne.lev / ne.tr from demo/structure/ref), E1.
 csv   Generic tables, for converting Cowan / GRASP / HULLAC / SUPERSTRUCTURE
       output with a small per-code script:
-        levels.csv       index,energy_ev,twoj,n[,name]
+        levels.csv       index,energy_eV,twoj,n[,name]
         transitions.csv  lower,upper,redu[,gf,a_s]   (index = levels.csv index)
 
 Conventions
@@ -58,7 +58,7 @@ ORBITALS = "spdfghik"
 @dataclass
 class Level:
     index: int
-    energy_ev: float
+    energy_eV: float
     twoj: int
     n: int
     name: str = ""
@@ -112,7 +112,7 @@ def read_fac(lev_path: Path, tr_path: Path | None) -> tuple[list[Level], list[Tr
 
 def read_csv(levels_path: Path, tr_path: Path) -> tuple[list[Level], list[Transition]]:
     with levels_path.open(newline="") as f:
-        levels = [Level(int(r["index"]), float(r["energy_ev"]), int(r["twoj"]), int(r["n"]),
+        levels = [Level(int(r["index"]), float(r["energy_eV"]), int(r["twoj"]), int(r["n"]),
                         r.get("name") or "") for r in csv.DictReader(f)]
     with tr_path.open(newline="") as f:
         def opt(r, key):
@@ -124,7 +124,7 @@ def read_csv(levels_path: Path, tr_path: Path) -> tuple[list[Level], list[Transi
 
 # ------------------------------------------------------------------------ processing
 def mark_ground(levels: list[Level], ground_n: int | None, n_ground: int | None) -> None:
-    ordered = sorted(levels, key=lambda lv: lv.energy_ev)
+    ordered = sorted(levels, key=lambda lv: lv.energy_eV)
     if n_ground is not None:
         for lv in ordered[:n_ground]:
             lv.ground = True
@@ -138,11 +138,11 @@ def mark_ground(levels: list[Level], ground_n: int | None, n_ground: int | None)
 
 def build(levels, transitions, te_k, min_redu=0.0):
     """Order levels ground-first, renumber 1..N, and build the PPP transition list."""
-    e0 = min(lv.energy_ev for lv in levels)
-    ordered = sorted(levels, key=lambda lv: (not lv.ground, lv.energy_ev, lv.index))
+    e0 = min(lv.energy_eV for lv in levels)
+    ordered = sorted(levels, key=lambda lv: (not lv.ground, lv.energy_eV, lv.index))
     new = {lv.index: k + 1 for k, lv in enumerate(ordered)}
     by_old = {lv.index: lv for lv in levels}
-    g0 = by_old[min(levels, key=lambda lv: lv.energy_ev).index].twoj + 1
+    g0 = by_old[min(levels, key=lambda lv: lv.energy_eV).index].twoj + 1
     kt = KB_EV_PER_K * te_k
 
     decay = {lv.index: 0.0 for lv in levels}
@@ -153,9 +153,9 @@ def build(levels, transitions, te_k, min_redu=0.0):
             raise ValueError(f"transition {tr.lower}-{tr.upper} refers to an unknown level")
         if tr.lower == tr.upper:
             continue
-        if lo.energy_ev > up.energy_ev:
+        if lo.energy_eV > up.energy_eV:
             lo, up = up, lo
-        de = up.energy_ev - lo.energy_ev
+        de = up.energy_eV - lo.energy_eV
         redu = tr.redu
         if redu is None:
             if tr.gf is None or de <= 0:
@@ -174,8 +174,8 @@ def build(levels, transitions, te_k, min_redu=0.0):
     level_rows = []
     for lv in ordered:
         g = lv.twoj + 1
-        popu = (g / g0) * math.exp(-(lv.energy_ev - e0) / kt) if kt > 0 else float(lv.energy_ev == e0)
-        level_rows.append((new[lv.index], lv.name or f"lev{lv.index:03d}", lv.energy_ev - e0,
+        popu = (g / g0) * math.exp(-(lv.energy_eV - e0) / kt) if kt > 0 else float(lv.energy_eV == e0)
+        level_rows.append((new[lv.index], lv.name or f"lev{lv.index:03d}", lv.energy_eV - e0,
                            decay[lv.index], popu, g, lv.n))
     return level_rows, rows, sum(lv.ground for lv in levels)
 

@@ -28,7 +28,7 @@ def main():
     parser.add_argument("--num-f", type=int, default=2)
     parser.add_argument("--num-mu", type=int, default=2)
     parser.add_argument("--max-beta", type=float, default=10.0)
-    parser.add_argument("--half-window-ev", type=float, default=0.02)
+    parser.add_argument("--half-window-ev", dest="half_window_eV", type=float, default=0.02)
     parser.add_argument("--energy-points", type=int, default=201)
     parser.add_argument("--profile-rtol", type=float, default=1e-3)
     parser.add_argument(
@@ -42,21 +42,21 @@ def main():
 
     if args.energy_points < 2:
         parser.error("--energy-points must be at least 2")
-    center_ev = line_reference_energy(
+    center_eV = line_reference_energy(
         args.upper_n, 2, 1, 2.0, use_empirical_data=True, atom="D")
-    energies_ev = center_ev + np.linspace(
-        -args.half_window_ev, args.half_window_ev, args.energy_points)
+    energies_eV = center_eV + np.linspace(
+        -args.half_window_eV, args.half_window_eV, args.energy_points)
 
     common = dict(
         n_u=args.upper_n, n_l=2, Z=1, B=args.magnetic_field,
-        Ne_m3=args.density, Te_ev=args.temperature,
-        Ti_ev=args.temperature, A_ion=2.0, energies_ev=energies_ev,
+        Ne_m3=args.density, Te_eV=args.temperature,
+        Ti_eV=args.temperature, A_ion=2.0, energies_eV=energies_eV,
         num_f=args.num_f, num_mu=args.num_mu, max_beta=args.max_beta,
         use_empirical_data=True, atom="D", microfield_model="potekhin",
         electron_model="pppb-intra", electron_interference=True,
         sdt_frequency_dependent_width=False, sdt_bin_tol=None,
         numerical_inversion=False, apply_doppler=False,
-        interference_group_width_tolerance_ev=args.width_tolerance,
+        interference_group_width_tolerance_eV=args.width_tolerance,
         interference_group_profile_rtol=args.profile_rtol,
     )
     results = []
@@ -66,7 +66,7 @@ def main():
         try:
             calculate_ffm_profile(
                 **common, interference_diagnostics=diagnostics,
-                interference_group_tolerance_ev=tolerance)
+                interference_group_tolerance_eV=tolerance)
         except ValueError as exc:
             results.append({
                 "tolerance_eV": tolerance,
@@ -95,7 +95,7 @@ def main():
             "num_f": args.num_f,
             "num_mu": args.num_mu,
             "max_beta": args.max_beta,
-            "half_window_eV": args.half_window_ev,
+            "half_window_eV": args.half_window_eV,
             "energy_points": args.energy_points,
             "profile_rtol": args.profile_rtol,
             "width_tolerance_eV": args.width_tolerance,

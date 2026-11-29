@@ -52,22 +52,22 @@ def simulate_figure1():
     print("Simulating Figure 1...")
 
     Z, n = 1, 2
-    Te_ev = 1e5 / 11604.525  # ≈ 8.617 eV  (matches ZEST te = 1e5 K)
+    Te_eV = 1e5 / 11604.525  # ≈ 8.617 eV  (matches ZEST te = 1e5 K)
 
     # Choose ne such that kappa_m * lambda_D = 30 for Z=1, n=2 at this Te.
-    kappa_m = calculate_cutoff_kappa_m(Z, n, Te_ev)
+    kappa_m = calculate_cutoff_kappa_m(Z, n, Te_eV)
     lambda_D_target = 30.0 / kappa_m
-    ne = epsilon_0 * Te_ev / (lambda_D_target**2 * E_CHARGE)
+    ne = epsilon_0 * Te_eV / (lambda_D_target**2 * E_CHARGE)
 
-    omega_p_ev = calculate_plasma_frequency(ne) * HBAR / E_CHARGE
+    omega_p_eV = calculate_plasma_frequency(ne) * HBAR / E_CHARGE
 
     # Reduced detuning x-axis: dw / omega_p from 0 to 15
     w_red = np.linspace(0.0, 15.0, 150)
-    dw_ev = w_red * omega_p_ev
+    dw_eV = w_red * omega_p_eV
 
-    g_gbk   = gbk_zest_model(dw_ev, ne, Te_ev, Z, n)
-    g_lee   = lee_model(dw_ev, ne, Te_ev, Z, n)
-    g_dufty = dufty_model(dw_ev, ne, Te_ev, Z, n)
+    g_gbk   = gbk_zest_model(dw_eV, ne, Te_eV, Z, n)
+    g_lee   = lee_model(dw_eV, ne, Te_eV, Z, n)
+    g_dufty = dufty_model(dw_eV, ne, Te_eV, Z, n)
 
     fig, ax = plt.subplots(layout='constrained')
 
