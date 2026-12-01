@@ -1,6 +1,14 @@
 # Changelog
 
-## Unreleased
+## 0.5.1 — 1 December 2026
+
+- NIST CSV imports convert eV energies and uncertainties to cm⁻¹ and skip
+  levels with unknown offsets. The table-refresh script requires cm⁻¹.
+- Hydrogenic solvers validate the ionization stage. The hydrogen reference
+  models validate the isotope, and Rosato accepts `H I` and `D I`.
+- Static Voigt profiles with electron broadening disabled retain the physical
+  natural width. FFM evaluates a single zero-width frequency in a polarization
+  channel as a Gaussian when thermal Doppler broadening is active.
 
 Naming harmonized with zeemanpb. These are breaking changes, without aliases:
 

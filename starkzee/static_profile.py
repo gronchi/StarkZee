@@ -34,8 +34,8 @@ def _isotope_from_species(Z, A, species):
     """Mass number from A and/or a hydrogen-isotope species name; they must agree with Z and each other."""
     if species is None:
         return A
-    from starkzee.utils import species_to_ZA
-    Z_s, A_s = species_to_ZA(species)
+    from starkzee.utils import hydrogen_like_species
+    Z_s, A_s = hydrogen_like_species(species)
     if Z_s != Z:
         raise ValueError(f"species={species!r} has Z={Z_s}, but Z={Z} was given.")
     if A is not None and A != A_s:
@@ -358,7 +358,8 @@ def radiator_static_profile(radiator, Ne_m3, Te_eV, energies_eV, **options):
     from the radiator::
 
         r = ls_line(entry, B=3.0)
-        pi, sp, sm = radiator_static_profile(r, 1e19, 10.0, grid_eV, Ti_eV=10.0)
+        pi, sp, sm = radiator_static_profile(r, 1e19, 10.0, grid_eV, Ti_eV=10.0,
+                                            frequency_dependent_width=False)
 
     Returns
     -------
@@ -483,8 +484,8 @@ def calculate_static_profile(n_u, n_l, Z, B, Ne_m3, Te_eV, energies_eV,
         a separate post-processing convolution.  Default is ``None`` (bare
         Lorentzian, no Doppler).
     species : str, optional
-        Hydrogen isotope (``'H'``, ``'D'``, or ``'T'``); an alternative way to
-        give Z = 1 and A. It must agree with ``Z`` and with ``A`` when both are given.
+        Hydrogen isotope or one-electron spectrum (for example, ``'D I'`` or
+        ``'He II'``). It must agree with ``Z`` and any supplied ``A``.
     A : int or float, optional
         Mass number of the emitter (default: from ``species``, else the most
         abundant isotope of Z). Sets the reduced-mass terms, the measured-level
@@ -496,8 +497,9 @@ def calculate_static_profile(n_u, n_l, Z, B, Ne_m3, Te_eV, energies_eV,
         ``'zest-lee'``, ``'zest-dufty'`` select the ZEST model with the GBK,
         Lee, or Dufty RPA G-function. ``'none'`` switches electron broadening off
         (ion quasi-static + natural + Doppler only; any radiator), e.g. to
-        separate the ion and electron contributions; Lorentzian widths are then
-        floored at the grid spacing so that unbroadened components keep their area.
+        separate the ion and electron contributions. Sampled Lorentzians use a
+        minimum half-width of one grid step. Direct Voigt components use the
+        physical natural width, including zero for a pure Doppler line.
     electron_operator : bool, optional
         When ``True``, use the electron-impact **operator** diagonal: each
         Stark-Zeeman dressed state gets a width scaled by its own ⟨k|r²|k⟩
@@ -871,7 +873,7 @@ def calculate_static_profile(n_u, n_l, Z, B, Ne_m3, Te_eV, energies_eV,
     else:
         w_e_u, w_e_l = w_resonance_e_u, w_resonance_e_l
     # no electrons: keep (nearly) unbroadened components on the grid, floor at one grid step
-    floor = _dx if no_electrons else None
+    floor = _dx if no_electrons and not _voigt_loop else None
 
     # Main integration loop
     for weight, Fz, Fx in points:
@@ -953,7 +955,7 @@ def calculate_static_profile(n_u, n_l, Z, B, Ne_m3, Te_eV, energies_eV,
             sums = frequency_dependent_sum(
                 energies_eV, cat["centre"], cat["amplitude"], cat["natural"],
                 _w_e_grid_u[:, 0], (_w_e_grid_l[:, 0] if np.ndim(_w_e_grid_l) else _w_e_grid_l),
-                cat["scale_u"], cat["scale_l"], _dx if no_electrons else None, fft_tol)
+                cat["scale_u"], cat["scale_l"], floor, fft_tol)
         else:
             sums = lorentzian_sum(energies_eV, cat["centre"], cat["amplitude"], cat["width"],
                                   sigma_D if _voigt_loop else None, fft_tol)

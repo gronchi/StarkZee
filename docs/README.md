@@ -1,52 +1,28 @@
-# StarkZee theory manual
+# StarkZee documentation
 
-[Read the PDF](manual.pdf).
+The [theory manual](manual.pdf) is built from [manual.tex](manual.tex) and
+[atomic_api.tex](atomic_api.tex). The [HTML documentation sources](source/index.rst)
+include the quickstart, API reference, and runnable examples.
+See [review.md](review.md) for the manual's consistency review and validation limits.
 
-See [review.md](review.md) for the consistency review, corrections and remaining
-scientific validation limits.
-
-This standalone edition reuses the scientific content of `../docs/manual.tex`
-with the typography and layout of
-`ColRadPy/doc/ColRadPy_theory_manual.tex`: Latin Modern text and math, A4 pages
-with 2.5 cm margins, a separate title page, compact contents, running headers,
-section-numbered equations, and blue implementation notes and orange caveats.
-Implementation notes and caveats appear alongside the relevant theory,
-including atomic units, empirical energies, microfields, damping, FFM and Doppler
-broadening. A calculation-flow diagram precedes the derivation. Existing equations,
-qualifications, comparison figures and bibliography are retained.
-
-From the repository root, run:
+From the repository root, build the PDF with Python, pdfLaTeX, and Biber:
 
 ```console
 python docs/build_manual.py
 ```
 
-Requires Python, pdfLaTeX (including the packages used in `manual.tex`) and Biber.
-The build uses a temporary directory for auxiliary files and replaces
-`manual.pdf` only after successful compilation and reference checks.
+The build checks cross-references before replacing `docs/manual.pdf`.
+The atomic-data chapter includes excerpts from
+[atomic_api_and_stark_maps.py](../examples/atomic_api_and_stark_maps.py).
+Run that script to regenerate its figures.
 
-Edit `manual.tex` to develop this edition independently. The content began as
-a copy of the working tree on 19 October 2026; subsequent consistency
-corrections are recorded in `review.md`. It does not represent a committed
-release. The two original comparison figures are copied from
-`docs/figures/`; their captions retain the comparison limits.
-
-The atomic-data and Stark-map chapter is shared with the original manual
-through `../docs/atomic_api.tex`. Its code excerpts come directly from
-`../examples/atomic_api_and_stark_maps.py`, and its three figures are shared
-with the HTML documentation in `../docs/figures/examples/`. To regenerate
-these figures before rebuilding the PDF, run:
+Build the HTML documentation with:
 
 ```console
-python examples/atomic_api_and_stark_maps.py
-python docs/build_manual.py
+python -m pip install -r docs/requirements.txt
+python -m sphinx -b html docs/source docs/_build/html
 ```
 
-The plotting script requires NumPy, SciPy, and Matplotlib and runs without
-ARC or downloaded data. Keep the repository directory structure when
-building either manual so the shared chapter, examples, and figures resolve.
-
-`references.bib` is a copy of the generated `docs/references.bib`. To refresh
-it after changing the canonical `starkzee/data/bibliography.json` registry,
-run `python scripts/generate_bibtex.py`, then copy `docs/references.bib` here.
-Do not edit bibliography metadata in this copy by hand.
+Both editions use [references.bib](references.bib). After editing the canonical
+[bibliography registry](../starkzee/data/bibliography.json), run
+`python scripts/generate_bibtex.py` to regenerate it.

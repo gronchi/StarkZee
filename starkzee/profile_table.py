@@ -64,7 +64,7 @@ class StaticProfileTable:
 
     Examples
     --------
-    >>> table = StaticProfileTable(3, 2, 1, B=2.0, Ne_range=(1e19, 1e21), Ti_eV=None)  # doctest: +SKIP
+    >>> table = StaticProfileTable(3, 2, 1, B=2.0, Ne_range=(1e19, 1e21))  # doctest: +SKIP
     >>> pi, sp, sm = table.profile(energies_eV, Ne_m3=3e20, Te_eV=5.0, Ti_eV=5.0)        # doctest: +SKIP
     """
 

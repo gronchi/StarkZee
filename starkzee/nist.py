@@ -10,8 +10,8 @@ instead, for offline use (pass the result as ``levels=``).
 outside closed shells (Li-like, Na-like, alkali atoms, ...) into the table read by
 :func:`starkzee.single_valence.single_valence_transition`::
 
-    table = nist_single_valence("Ne VIII")            # or "Ne7+"
-    radiator = single_valence_transition(table, 6, 5, B=2.0)
+    table = nist_single_valence("Mg II")              # or "Mg+"
+    radiator = single_valence_transition(table, 4, 3, B=2.0)
 
 :func:`nist_line` builds one LS multiplet as a line entry (the JSON / dict format
 shared with zeemanpb, :mod:`starkzee.ls_lines`) for :func:`starkzee.ls_lines.ls_line`::
@@ -52,9 +52,21 @@ def _cell(text):
     return text.strip()
 
 
+def _column_scale_cm(column):
+    """Conversion factor for an ASD energy or uncertainty column."""
+    from starkzee.utils import energy_eV_to_wavenumber_cm
+    unit = column.partition("(")[2].removesuffix(")").strip()
+    if unit in {"cm-1", "cm^-1", "cm⁻¹"}:
+        return 1.0
+    if unit == "eV":
+        return energy_eV_to_wavenumber_cm(1.0)
+    raise ValueError(f"Unsupported or missing NIST energy unit in {column!r}. Use cm-1 or eV.")
+
+
 def read_nist_levels(source):
     """Parse a NIST ASD energy-level table in CSV format.
 
+    Energy and uncertainty columns in cm^-1 or eV are converted to cm^-1.
     Rows whose energy is not a plain number (e.g. with an unknown offset ``+x``) are
     skipped.
 
@@ -85,14 +97,16 @@ def read_nist_levels(source):
     unc_col = next((h for h in header if h.startswith("Uncertainty")), None)
     if level_col is None:
         raise ValueError("the NIST table has no Level column")
+    level_scale = _column_scale_cm(level_col)
+    unc_scale = _column_scale_cm(unc_col) if unc_col else None
     rows = []
     for raw in reader:
         if len(raw) < len(header):
             continue
         d = {h: _cell(v) for h, v in zip(header, raw)}
-        text = d[level_col].strip("[]() ?")
+        text = (d.get("Prefix", "") + d[level_col] + d.get("Suffix", "")).strip("[]() ?")
         try:
-            energy = float(text)
+            energy = float(text) * level_scale
         except ValueError:
             continue
         limit = d["Term"] == "Limit"
@@ -111,7 +125,7 @@ def read_nist_levels(source):
             except ValueError:
                 g = None
         try:
-            uncertainty = float(d[unc_col]) if unc_col and d[unc_col] else None
+            uncertainty = float(d[unc_col]) * unc_scale if unc_col and d[unc_col] else None
         except ValueError:
             uncertainty = None
         bracketed = "[" in d.get("Prefix", "") or "[" in d[level_col]

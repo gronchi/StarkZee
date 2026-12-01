@@ -208,3 +208,30 @@ def test_radiator_entry_points_take_B_from_the_radiator():
         np.testing.assert_array_equal(x, y)
     with pytest.raises(ValueError, match="differs from the field of the radiator"):
         calculate_ffm_profile(None, None, None, 1.0, 1e18, 5.0, 5.0, None, grid, num_f=4, num_mu=2, radiator=r)
+
+
+
+def test_zero_width_doppler_line_preserves_strength_and_shape():
+    from scipy.constants import atomic_mass, c, e
+    from starkzee.ffm import radiator_ffm_profile
+    from starkzee.static_profile import radiator_static_profile
+
+    r = ls_line(SINGLET, 0.)
+    temperature = 10.
+    sigma = r.E0_physical * np.sqrt(temperature * e / (r.mass_amu * atomic_mass * c**2))
+    # Even-sized grid deliberately places the line center between samples.
+    grid = r.E0_physical + np.linspace(-10 * sigma, 10 * sigma, 200)
+    gaussian = np.exp(-0.5 * ((grid - r.E0_physical) / sigma)**2) / (np.sqrt(2 * np.pi) * sigma)
+    opts = dict(num_f=4, num_mu=2, electron_model="none")
+    profiles = [radiator_static_profile(r, 1e18, 5., grid, Ti_eV=temperature,
+                                        frequency_dependent_width=False, method=method, **opts)
+                for method in ("exact", "fft")]
+    for inversion in (False, True):
+        profiles.append(radiator_ffm_profile(r, 1e18, 5., temperature, grid,
+                                             numerical_inversion=inversion, **opts))
+    for profile in profiles:
+        for q, values in zip((0, -1, 1), profile):
+            expected = np.sum(abs(r.dipoles[q])**2) * gaussian
+            np.testing.assert_allclose(values, expected, atol=1e-8 * expected.max(), rtol=1e-8)
+    with pytest.raises(ValueError, match="zero-width"):
+        radiator_ffm_profile(r, 1e18, 5., temperature, grid, apply_doppler=False, **opts)

@@ -63,9 +63,16 @@ _NIST_CENTER_AIR_NM = {
 }
 
 
-def _nist_center_air_nm(n_u, n_l, species, wavelengths_nm):
+def _hydrogen_mass_number(species):
+    Z, A = species_to_ZA(species)
+    if Z != 1:
+        raise ValueError(f"This model supports hydrogen isotopes H, D, and T only, got {species!r}.")
+    return A
+
+
+def _nist_center_air_nm(n_u, n_l, A, wavelengths_nm):
     """Return the NIST air line center [nm], falling back to the grid midpoint."""
-    key = (species.strip().upper()[0], n_u, n_l)
+    key = ({1: 'H', 2: 'D', 3: 'T'}[A], n_u, n_l)
     if key in _NIST_CENTER_AIR_NM:
         return _NIST_CENTER_AIR_NM[key]
     return float(np.mean(wavelengths_nm))
@@ -178,8 +185,8 @@ def lomanowski(wavelengths_nm, n_u, n_l, B, Ne_m3, Te_eV, Ti_eV,
     sensitivity approximation, not the profile prescribed by that paper or a
     ``pystark`` model. See ``reference_provenance.json``.
     """
-    _, A = species_to_ZA(species)
-    lambda0_nm = _nist_center_air_nm(n_u, n_l, species, wavelengths_nm)
+    A = _hydrogen_mass_number(species)
+    lambda0_nm = _nist_center_air_nm(n_u, n_l, A, wavelengths_nm)
 
     fwhm_l = _fwhm_stark_loman_nm(n_u, n_l, Ne_m3, Te_eV)
     fwhm_g = _fwhm_doppler_nm(lambda0_nm, Ti_eV, A)
@@ -238,8 +245,8 @@ def stehle_param(wavelengths_nm, n_u, n_l, B, Ne_m3, Te_eV, Ti_eV,
     with the Doppler Gaussian *in frequency space* (a frequency-symmetric Gaussian
     is asymmetric in wavelength, so the convolution domain matters).
     """
-    _, A = species_to_ZA(species)
-    lambda0_nm  = _nist_center_air_nm(n_u, n_l, species, wavelengths_nm)
+    A = _hydrogen_mass_number(species)
+    lambda0_nm  = _nist_center_air_nm(n_u, n_l, A, wavelengths_nm)
     freq_center = C / (lambda0_nm * 1e-9)
 
     # Stark profile on the output wavelength grid, area-normalized in m (mirrors pystark).
@@ -291,8 +298,8 @@ def voigt(wavelengths_nm, n_u, n_l, B, Ne_m3, Te_eV, Ti_eV,
     Mirrors pystark.make_voigt: the Faddeeva function is evaluated in frequency
     space with widths in Hz.
     """
-    _, A = species_to_ZA(species)
-    lambda0_nm = _nist_center_air_nm(n_u, n_l, species, wavelengths_nm)
+    A = _hydrogen_mass_number(species)
+    lambda0_nm = _nist_center_air_nm(n_u, n_l, A, wavelengths_nm)
     freq_center = C / (lambda0_nm * 1e-9)
     c_over_l2   = C / (lambda0_nm * 1e-9)**2
 

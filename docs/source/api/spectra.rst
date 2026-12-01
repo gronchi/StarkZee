@@ -20,6 +20,14 @@ one valence electron outside closed shells from NIST ASD, for
     table = nist_single_valence("Mg II")                     # or "Mg+"
     radiator = single_valence_transition(table, 4, 3, B=2.0)  # Mg II 448.1 nm (4f - 3d)
 
+Hydrogenic profile solvers require one bound electron. For example, use
+``"C VI"`` for a hydrogenic carbon line and ``"C IV"`` with the single-valence model.
+
+For offline work, pass the rows from :func:`~starkzee.nist.read_nist_levels`
+as ``levels=``. The CSV reader accepts energies and uncertainties in eV or
+cm⁻¹ and returns both in cm⁻¹. It skips levels with unknown offsets such as
+``+x``, including offsets in a separate NIST suffix column.
+
 The download is cached (``STARKZEE_CACHE`` or ``~/.cache/starkzee``). NIST does not
 list every level: a radiating shell with a missing l or J is refused, and fine-structure
 pairs NIST does not resolve keep one energy (zero interval).

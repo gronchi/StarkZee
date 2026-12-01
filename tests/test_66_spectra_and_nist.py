@@ -152,3 +152,47 @@ def test_live_nist_download(tmp_path, monkeypatch):
     mg = nist_single_valence("Mg II", n_max=6)
     r = single_valence_transition(mg, 4, 3, 1.0)
     assert 1e7 / (r.line_energy_eV * 8065.543937) == pytest.approx(448.25, abs=0.05)   # Mg II 4481 (4f - 3d)
+
+
+
+def test_nist_csv_energy_units_and_offset_suffixes():
+    from starkzee.utils import energy_eV_to_wavenumber_cm
+
+    csv = "Configuration,Term,J,Level (eV),Uncertainty (eV)\n2p,2P*,1/2,1.0,0.01\n"
+    row, = read_nist_levels(csv)
+    assert row["energy_cm"] == pytest.approx(energy_eV_to_wavenumber_cm(1.0))
+    assert row["uncertainty_cm"] == pytest.approx(energy_eV_to_wavenumber_cm(0.01))
+    with pytest.raises(ValueError, match="unit"):
+        read_nist_levels(csv.replace("(eV)", "(unknown)"))
+    # These C IV configurations include absolute and offset levels in the same table.
+    rows = read_nist_levels(C_IV_CSV)
+    assert all(r["energy_cm"] not in {2371986.4, 2371989.0, 2372085.3, 2446330.5,
+                                      2446407.8, 2446450.8} for r in rows)
+
+
+def test_direct_hydrogenic_solvers_validate_ion_stage():
+    from starkzee.static_profile import calculate_static_profile
+    from starkzee.profile_table import StaticProfileTable
+
+    with pytest.raises(ValueError, match="C VI"):
+        calculate_static_profile(3, 2, 6, 1, 1e18, 5, [67., 69.], species="C IV",
+                                 use_empirical_data=False)
+    with pytest.raises(ValueError, match="C VI"):
+        StaticProfileTable(3, 2, 6, 1, (1e18, 1e20), species="C IV", use_empirical_data=False)
+
+
+@pytest.mark.parametrize("model", ["griem", "voigt", "stehle", "stehle_param", "lomanowski"])
+@pytest.mark.parametrize("species", ["He II", "C IV"])
+def test_reference_models_reject_nonhydrogen_species(model, species):
+    from starkzee import models
+
+    with pytest.raises(ValueError, match="hydrogen isotopes"):
+        getattr(models, model)(np.linspace(655., 657., 101), 3, 2, 1., 1e20, 5., 1., species=species)
+
+
+@pytest.mark.parametrize("symbol", ["H", "D"])
+def test_rosato_spectrum_names(symbol):
+    from starkzee.models import rosato
+
+    args = (np.linspace(655., 657., 101), 3, 2, 1., 1e20, 5., 1.)
+    np.testing.assert_array_equal(rosato(*args, species=symbol + " I"), rosato(*args, species=symbol))

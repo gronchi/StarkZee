@@ -38,12 +38,12 @@ Core constants are taken from `scipy.constants` (CODATA):
 
 ### 1.1. Reduced-mass Rydberg
 $$R_\text{atom}(Z,A) = \frac{R_\infty}{1 + m_e / M_\text{nucleus}(Z,A)}$$
-- **Code**: [`reduced_mass_rydberg_ev`](starkzee/utils.py#L103) — isotope nuclear
+- **Code**: [`reduced_mass_rydberg_eV`](starkzee/utils.py#L103) — isotope nuclear
   masses (H/D/T/⁴He) from CODATA; sets the absolute line center.
 
 ### 1.2. Unit conversions
 $$E = \frac{hc}{\lambda},\quad E = hf,\quad E = hc\,\tilde\nu,\quad hc \approx 1239.84\ \text{eV·nm}$$
-- **Code**: [`energy_ev_to_wavelength_nm`](starkzee/utils.py#L164),
+- **Code**: [`energy_eV_to_wavelength_nm`](starkzee/utils.py#L164),
   `*_to_frequency_thz`, `*_to_wavenumber_cm` (hc derived from ħ, c — no hardcoding).
 
 ### 1.3. Vacuum → air wavelength (Edlén 1966)
@@ -443,7 +443,7 @@ purely Stark-Zeeman FFM output without Doppler.
 $$\Delta E_D = E_0\,\frac{v_\text{th}}{c},\quad v_\text{th} = \sqrt{\frac{2 T_i}{m c^2/e}},\qquad
 \text{FWHM} = 2\sqrt{\ln 2}\,\Delta E_D$$
 Gaussian kernel $\exp[-(E-E_0)^2/\Delta E_D^2]$ (1/e half-width convention).
-- **Code**: [`calculate_doppler_width_ev`](starkzee/convolutions.py#L9),
+- **Code**: [`calculate_doppler_width_eV`](starkzee/convolutions.py#L9),
   [`apply_doppler_broadening`](starkzee/convolutions.py#L106).
 
 ### 7.2. Instrumental (slit) broadening

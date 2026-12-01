@@ -58,6 +58,13 @@ def test_parse_nist_levels_rejects_html_error_output():
         parse_nist_levels("<html><h2>Error Message:</h2></html>")
 
 
+def test_refresh_requires_wavenumbers_and_skips_unknown_offsets():
+    with pytest.raises(NistParseError, match="cm-1"):
+        parse_nist_levels(NIST_SAMPLE.replace("Level (cm-1)", "Level (eV)"))
+    table = NIST_SAMPLE.replace('"82259.158"\t""', '"82259.158"\t"+x"')
+    assert parse_nist_levels(table, max_n=2).fine_structure_false == []
+
+
 def test_update_database_preserves_other_atoms_and_adds_metadata():
     parsed = parse_nist_levels(NIST_SAMPLE, max_n=2)
     database = {"He": {"fine_structure_false": []}}

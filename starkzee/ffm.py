@@ -550,9 +550,10 @@ def calculate_ffm_profile(n_u, n_l, Z, B, Ne_m3, Te_eV, Ti_eV, A_ion, energies_e
         component Fx is set to zero.  This matches the ``parallel_stark=True``
         convention of the ZEST code (Ferri et al. 2022).  Default is False.
     apply_doppler : bool, optional
-        If True (default), convolve the accumulated profile with a Gaussian
-        thermal Doppler kernel of 1/e half-width
-        σ_D = E₀ √(T_i / m_ion c²), using ``Ti_eV`` and ``A_ion``.
+        If True (default), apply a Gaussian thermal Doppler kernel with
+        standard deviation σ_D = E₀ √(T_i / m_ion c²). A polarization
+        containing a single zero-width frequency is evaluated directly as a
+        Gaussian with its full integrated strength.
         Set to False to obtain the purely Stark-Zeeman-broadened FFM profile
         without Doppler.
     sdt_bin_tol : float or None, optional
@@ -823,6 +824,14 @@ def calculate_ffm_profile(n_u, n_l, Z, B, Ne_m3, Te_eV, Ti_eV, A_ion, energies_e
         reference_energy_eV = line_reference_energy(
             n_u, n_l, Z, A_ion, use_empirical_data, atom)
     
+    sigma_D = 0.0
+    if apply_doppler and Ti_eV > 0:
+        if emitter_amu is None:
+            raise ValueError("Doppler broadening needs the emitter mass (A_ion or the radiator's mass_amu).")
+        mc2_eV = emitter_amu * _ATOMIC_MASS * _C_LIGHT**2 / E_CHARGE
+        sigma_D = reference_energy_eV * np.sqrt(Ti_eV / mc2_eV)
+    doppler_evaluated = set()
+
     for q in [0, 1, -1]:
         sdts = sdt_list[q]
         if not sdts:
@@ -936,6 +945,20 @@ def calculate_ffm_profile(n_u, n_l, Z, B, Ne_m3, Te_eV, Ti_eV, A_ion, energies_e
             continue
             
         normalized_intensities = intensities / r_q_sq
+        # Switching among identical frequencies cannot broaden a zero-width line.
+        # Treat only roundoff in the transition energies as degeneracy.
+        if np.any(gamma_k == 0):
+            tolerance = 8 * np.spacing(np.max(np.abs(frequencies)))
+            single_pole = np.all(gamma_k == 0) and np.ptp(frequencies) <= tolerance
+            if sigma_D == 0 and (nu_i == 0 or single_pole):
+                raise ValueError("A zero-width FFM component needs Doppler or Lorentzian broadening.")
+            if single_pole:
+                center = np.average(frequencies, weights=intensities)
+                detuning = (energies_eV - center) / sigma_D
+                output_profiles[q] = r_q_sq * np.exp(-0.5 * detuning**2) / (np.sqrt(2 * np.pi) * sigma_D)
+                doppler_evaluated.add(q)
+                continue
+
         M = len(energies_eV)
         N = len(intensities)   # post-binning count (== len(sdts) when unbinned)
 
@@ -977,28 +1000,21 @@ def calculate_ffm_profile(n_u, n_l, Z, B, Ne_m3, Te_eV, Ti_eV, A_ion, energies_e
             profile = (r_q_sq / np.pi) * np.real(numerator / denominator)
             output_profiles[q] = np.maximum(0.0, profile)
 
-    # Thermal Doppler broadening: FFT convolution with Gaussian of 1/e half-width
-    # σ_D = E₀ √(T_i / m_ion c²).  Uses zero-padded rfft to avoid wrap-around
-    # artifacts, matching the strategy in calculate_static_profile.
-    if apply_doppler and Ti_eV > 0:
-        if emitter_amu is None:
-            raise ValueError("Doppler broadening needs the emitter mass (A_ion or the radiator's mass_amu).")
-        mc2_eV = emitter_amu * _ATOMIC_MASS * (_C_LIGHT ** 2) / E_CHARGE
-        # Use the physical (analytic) gross-structure line center, not mean(energies_eV):
-        # the latter depends on the requested observation window, not on the emitter.
-        sigma_D = reference_energy_eV * np.sqrt(Ti_eV / mc2_eV)
-        if sigma_D > 0:
-            n_pts = len(energies_eV)
-            n_pad = 2 * n_pts
-            dx = abs(energies_eV[1] - energies_eV[0])
-            k = np.fft.rfftfreq(n_pad, d=dx)
-            fft_filter = np.exp(-2.0 * np.pi**2 * sigma_D**2 * k**2)
-            padded = np.zeros(n_pad)
-            for q in [0, 1, -1]:
-                padded[:n_pts] = output_profiles[q]
-                padded[n_pts:] = 0.0
-                conv = np.fft.irfft(np.fft.rfft(padded) * fft_filter, n=n_pad)
-                output_profiles[q] = conv[:n_pts]
+    # Singular components were evaluated directly with their Doppler width.
+    if sigma_D > 0:
+        n_pts = len(energies_eV)
+        n_pad = 2 * n_pts
+        dx = abs(energies_eV[1] - energies_eV[0])
+        k = np.fft.rfftfreq(n_pad, d=dx)
+        fft_filter = np.exp(-2.0 * np.pi**2 * sigma_D**2 * k**2)
+        padded = np.zeros(n_pad)
+        for q in [0, 1, -1]:
+            if q in doppler_evaluated:
+                continue
+            padded[:n_pts] = output_profiles[q]
+            padded[n_pts:] = 0.0
+            conv = np.fft.irfft(np.fft.rfft(padded) * fft_filter, n=n_pad)
+            output_profiles[q] = conv[:n_pts]
 
     # σ+ (blue at B > 0) is the q = −1 dipole channel, σ− is q = +1 — the same
     # mapping used by calculate_static_profile (q = m_l − m_u; σ+ has m_u = m_l + 1).

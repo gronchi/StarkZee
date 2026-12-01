@@ -152,13 +152,14 @@ def parse_nist_levels(text: str, max_n: int | None = None) -> ParsedNistLevels:
 
     fine_rows: list[dict] = []
     average_rows: list[dict] = []
-    energy_column = next((name for name in reader.fieldnames if name.startswith("Level")), None)
-    if energy_column is None:
-        raise NistParseError(f"Could not find level-energy column in {reader.fieldnames!r}.")
+    energy_column = "Level (cm-1)"
+    if energy_column not in reader.fieldnames:
+        raise NistParseError(f"Expected {energy_column!r} in {reader.fieldnames!r}.")
 
     for row in reader:
         parsed_config = parse_configuration(row.get("Configuration", ""))
-        energy = parse_energy(row.get(energy_column, ""))
+        value = (row.get("Prefix") or "") + (row.get(energy_column) or "") + (row.get("Suffix") or "")
+        energy = parse_energy(value.strip("[]() ?"))
         if parsed_config is None or energy is None:
             continue
         n, l_value = parsed_config

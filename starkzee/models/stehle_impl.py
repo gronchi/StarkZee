@@ -321,8 +321,7 @@ def stehle(wavelengths_nm, n_u, n_l, B, Ne_m3, Te_eV, Ti_eV,
         the default; ``'fintrp'`` reproduces the three-point rule distributed
         with the CDS tables.
     """
-    from starkzee.utils import species_to_ZA
-    from starkzee.models.analytical import _fwhm_doppler_nm, _SIGMA2FWHM, _nist_center_air_nm
+    from starkzee.models.analytical import _fwhm_doppler_nm, _SIGMA2FWHM, _nist_center_air_nm, _hydrogen_mass_number
 
     wavelengths_nm = np.asarray(wavelengths_nm, dtype=float)
     if wavelengths_nm.ndim != 1 or wavelengths_nm.size < 2:
@@ -356,9 +355,9 @@ def stehle(wavelengths_nm, n_u, n_l, B, Ne_m3, Te_eV, Ti_eV,
         )
     n_u, n_l = transition
 
-    Z, A = species_to_ZA(species)
+    A = _hydrogen_mass_number(species)
 
-    lambda0_nm  = _nist_center_air_nm(n_u, n_l, species, work_wavelengths_nm)
+    lambda0_nm  = _nist_center_air_nm(n_u, n_l, A, work_wavelengths_nm)
     wl_center_m = lambda0_nm * 1e-9
     freq_center = C / wl_center_m
 

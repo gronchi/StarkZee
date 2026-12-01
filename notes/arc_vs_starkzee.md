@@ -328,7 +328,7 @@ B_{\rm fs}^{\rm H}\simeq
 $$
 
 Here $\mu_B/h=13.9962$ GHz/T. The estimates below use SciPy physical
-constants and StarkZee's `reduced_mass_rydberg_ev(1, A)`. They neglect detailed
+constants and StarkZee's `reduced_mass_rydberg_eV(1, A)`. They neglect detailed
 recoil and QED corrections. As an independent check, the
 [NIST hydrogen levels](https://physics.nist.gov/PhysRefData/Handbook/Tables/hydrogentable5.htm)
 give a 2p separation of approximately $0.3659\ {\rm cm}^{-1}$, or 10.97 GHz,

@@ -107,7 +107,7 @@ lp = LineProfile(n_u=3, n_l=2, B=5.0, Ne_m3=1e20, Te_eV=5.0)
 
 # Provide the spectral grid in any unit system
 wl_grid = np.linspace(lp.E0_wavelength_nm - 1.0,
-                      lp.E0_wavelength_nm + 1.0, 1000)
+                      lp.E0_wavelength_nm + 1.0, 4001)
 lp.compute_profile(wl_grid, grid_type='wavelength_nm')
 
 # Polarization components and observation-angle combinations
@@ -175,11 +175,12 @@ skipped.
 ```python
 from starkzee.convolutions import apply_doppler_broadening, apply_instrument_broadening
 
+lam, density = lp.spectral_density('wavelength_nm', theta_deg=90)  # per nm
 profile = apply_doppler_broadening(
-    lp.wavelengths_nm, lp.profile_transverse,
-    Ti_eV=5.0, species='H',
+    lam, density, Ti_eV=5.0, species=lp.species,
+    lambda0_nm=lp.E0_empirical_wavelength_nm,
 )
-profile = apply_instrument_broadening(lp.wavelengths_nm, profile, fwhm_nm=0.05)
+profile = apply_instrument_broadening(lam, profile, fwhm_nm=0.05)
 ```
 
 ### FFM (ion dynamics)

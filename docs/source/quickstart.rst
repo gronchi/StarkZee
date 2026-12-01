@@ -198,6 +198,7 @@ LS-multiplet lines in the JSON / dict format of zeemanpb, from a file or from NI
     from starkzee.ls_lines import ls_line
     from starkzee.nist import nist_line
 
+    # For a local zeemanpb line file containing the He I 5876 entry:
     he = ls_line("He I 5876", B=3.0, lines="ls_lines.json")
     c4 = ls_line(nist_line("C IV", ("1s2.3s", "2S"), ("1s2.3p", "2P*")), B=3.0)
 
@@ -305,13 +306,12 @@ that already included Doppler inside its solver.  Both helpers require a
 
     # Compute directly on a uniform *wavelength* grid so lam below is uniform
     # (an energy grid mapped through E=hc/lambda is not uniform in wavelength).
-    lam = np.linspace(lp.E0_wavelength_nm - 3, lp.E0_wavelength_nm + 3, 1000)
-    # This lp has no Ti_eV, so the static result below is Doppler-free.
-    lp.compute_profile(lam, grid_type='wavelength_nm', num_f=30, num_mu=8)
-    total = lp.profile_transverse
+    lam = np.linspace(lp.E0_wavelength_nm - 3, lp.E0_wavelength_nm + 3, 12001)
+    lp.compute_static_profile(lam, grid_type='wavelength_nm', apply_doppler=False)
+    lam, total = lp.spectral_density('wavelength_nm', theta_deg=90)  # per nm
 
-    # Doppler: Ti=0.5 eV, hydrogen emitter (species='H')
-    broadened = apply_doppler_broadening(lam, total, Ti_eV=0.5, species='H')
+    broadened = apply_doppler_broadening(lam, total, Ti_eV=0.5, species=lp.species,
+                                         lambda0_nm=lp.E0_empirical_wavelength_nm)
 
     # Instrument: FWHM = 0.05 nm
     broadened = apply_instrument_broadening(lam, broadened, fwhm_nm=0.05)

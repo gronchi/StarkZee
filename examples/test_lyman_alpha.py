@@ -76,11 +76,11 @@ def run_lyman_alpha_test():
     fig, ax = plt.subplots(figsize=(9, 6))
 
     ax.plot(detuning_grid, sig_plus,  color='#10b981', linewidth=2.2,
-            label=r'$\sigma_+$  ($q = +1$)')
+            label=r'$\sigma_+$  ($\Delta m = +1$)')
     ax.plot(detuning_grid, sig_minus, color='#f59e0b', linewidth=2.2,
-            label=r'$\sigma_-$  ($q = -1$)')
+            label=r'$\sigma_-$  ($\Delta m = -1$)')
     ax.plot(detuning_grid, -pi,       color='#ef4444', linewidth=2.2,
-            linestyle='--', label=r'$-\pi$  ($q = 0$)')
+            linestyle='--', label=r'$-\pi$  ($\Delta m = 0$)')
 
     ax.axhline(0, color='gray', linestyle=':', linewidth=0.9)
     ax.axvline(0, color='gray', linestyle='--', linewidth=0.8, alpha=0.6,

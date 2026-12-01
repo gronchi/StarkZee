@@ -113,7 +113,7 @@ limit unchanged but changes the finite-fluctuation FFM profile.
 `calculate_ffm_profile` now applies a thermal Doppler Gaussian convolution after
 the Markov accumulation loop, using the same zero-padded FFT strategy as
 `calculate_static_profile`.  The 1/e half-width is
-`σ_D = E₀ √(T_i / m_ion c²)` computed from `Ti_ev` and `A_ion`.  A keyword
+`σ_D = E₀ √(T_i / m_ion c²)` computed from `Ti_eV` and `A_ion`.  A keyword
 `apply_doppler=True` (default) controls it; set `False` to recover the
 purely Stark-Zeeman FFM output.
 

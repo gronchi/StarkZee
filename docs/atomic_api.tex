@@ -118,12 +118,12 @@ field-free quantities even when $B$ is nonzero.
 
 \texttt{compute\_discrete} returns \texttt{self} and stores its result in
 \texttt{lp.discrete}. The result includes photon energies
-\texttt{energy\_ev}, detunings from the physical reference
-\texttt{detuning\_ev}, and the corresponding \texttt{wavelength\_nm},
+\texttt{energy\_eV}, detunings from the physical reference
+\texttt{detuning\_eV}, and the corresponding \texttt{wavelength\_nm},
 \texttt{frequency\_thz}, and \texttt{wavenumber\_cm}. Its
 \texttt{strength} values are individual squared dipoles in $a_0^2$ without
-population factors. The polarization label \texttt{q} is $0$ for $\pi$,
-$-1$ for $\sigma^+$, and $+1$ for $\sigma^-$.
+population factors. The polarization label \texttt{delta\_m} ($m_u-m_l$) is $0$ for $\pi$,
+$+1$ for $\sigma^+$, and $-1$ for $\sigma^-$.
 
 The lazily evaluated \texttt{einstein\_a\_s} property converts each retained
 transition's field-shifted photon energy and squared dipole to an E1 rate:
@@ -210,11 +210,11 @@ line strengths.}
 \label{fig:hydrogen_stark_map}
 \end{figure}
 
-The arrays \texttt{energies\_ev} and \texttt{highlights} have shape
+The arrays \texttt{energies\_eV} and \texttt{highlights} have shape
 \texttt{(number\_of\_fields,number\_of\_states)}. Energies are absolute
 bound-state energies relative to ionization; highlights are squared target
 overlaps. They sum to one at each field when a target is supplied and are
-zero without a target. The \texttt{zero\_field\_energies\_ev} array is
+zero without a target. The \texttt{zero\_field\_energies\_eV} array is
 calculated at zero electric field even if the sweep omits zero.
 
 Use \texttt{shifted\_energies} for eV, meV, GHz, or cm$^{-1}$ output.
@@ -228,7 +228,7 @@ The plotting method returns \texttt{(fig,ax)} and accepts V/m or V/cm on
 the horizontal axis.
 
 The properties \texttt{dominant\_target\_indices} and
-\texttt{dominant\_target\_energy\_ev} choose the largest instantaneous
+\texttt{dominant\_target\_energy\_eV} choose the largest instantaneous
 overlap independently at each field. They can jump between branches and
 do not perform adiabatic state tracking. Enlarge the retained shells and
 any angular-momentum cutoff to check convergence for the field range and

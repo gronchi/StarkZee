@@ -3,6 +3,10 @@ Built-in Reference Models
 
 The ``starkzee.models`` package provides five comparison lineshape models that share a common call signature. They are grouped into tabulated models (reading precomputed databases) and analytical models. Their curves are diagnostics, not five independent physical benchmarks. ``starkzee/models/reference_provenance.json`` records which parts are direct source transcriptions and which are StarkZee-specific wrapper operations or approximations.
 
+The analytical models and Stehlé accept H, D, and T. Rosato accepts H and D
+for Balmer lines with upper shells 3 through 7. Spectroscopic names such as
+``species="D I"`` select the same isotope as ``species="D"``.
+
 Tabulated Models
 ------------------------
 

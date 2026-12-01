@@ -102,7 +102,7 @@ This manual is organized from use to derivation. Section~\ref{sec:workflow} give
 \section{Calculation Workflow and Package Map}
 \label{sec:workflow}
 
-The public entry point is the \texttt{LineProfile} class.  It converts wavelength, frequency, wavenumber, or energy grids to photon energy, delegates to the explicitly selected solver, stores the polarization profiles and corresponding spectral axes, and combines the components for the requested observation angle. \texttt{compute\_profile} is the historical name of the quasi-static path and is an alias of \texttt{compute\_static\_profile}; \texttt{compute\_ffm\_profile} is the separate dynamic-ion path and requires \texttt{Ti\_ev}. The code does not switch between these models automatically.
+The public entry point is the \texttt{LineProfile} class.  It converts wavelength, frequency, wavenumber, or energy grids to photon energy, delegates to the explicitly selected solver, stores the polarization profiles and corresponding spectral axes, and combines the components for the requested observation angle. \texttt{compute\_profile} is the historical name of the quasi-static path and is an alias of \texttt{compute\_static\_profile}; \texttt{compute\_ffm\_profile} is the separate dynamic-ion path and requires \texttt{Ti\_eV}. The code does not switch between these models automatically.
 
 Use \texttt{compute\_discrete(Fz,Fx)} for unbroadened transition sticks at one specified electric-field configuration. For a continuous plasma profile, use the static solver when the ion fluctuation energy is small compared with the characteristic Stark-dressed-transition spread, and FFM when ion motion changes the line core. If the separation is unclear, run both on the same grid with the same quadrature, microfield, electron, and Doppler settings. Density alone is not a universal boundary because it changes both the microfield distribution and the fluctuation rate.
 
@@ -110,7 +110,7 @@ Internally, the high-level calls delegate the work through a small number of foc
 
 \begin{enumerate}
     \item \textbf{\texttt{line\_profile.py}} manages spectral-grid conversion, result storage, detuning axes, and the Stokes observation-angle combination; it does not normalize profiles or apply the instrumental slit.
-    \item \textbf{\texttt{static\_profile.py}} performs the quasi-static microfield average and can include Doppler broadening when \texttt{Ti\_ev} is supplied.
+    \item \textbf{\texttt{static\_profile.py}} performs the quasi-static microfield average and can include Doppler broadening when \texttt{Ti\_eV} is supplied.
     \item \textbf{\texttt{radiator.py}} constructs the field-free plus magnetic radiator Hamiltonian $H_A$ and the transition dipole matrices in the uncoupled $|n,l,m_l,s,m_s\rangle$ basis.
     \item \textbf{\texttt{solve\_starkzee()}} (a function in \texttt{static\_profile.py}, shared by both solvers) forms the complete Hamiltonian $H = H_A + V_E$ at each microfield point and diagonalizes it as one matrix.  The Stark term is not added perturbatively.
     \item \textbf{\texttt{broadening.py}} evaluates electron-impact widths, including the frequency-dependent Griem-Baranger-Kolb (GBK) model and the ZEST-inspired variant.
@@ -431,7 +431,7 @@ used only to condition the eigensolver and reconstruct eigenvalues. A shell
 reference is not an observed intensity centroid. In the line-shape formulas
 below, $E_0$ denotes this physical reference. The distinct analytic value
 $E_0^{\rm an}$ remains available as the \texttt{LineProfile.E0} attribute for
-comparison; the physical value is \texttt{reference\_energy\_ev}. Empirical
+comparison; the physical value is \texttt{reference\_energy\_eV}. Empirical
 metadata are cleared on analytic recomputation.
 \end{implnote}
 
@@ -1131,10 +1131,10 @@ Here J denotes ZEST's Doppler-averaged propagator, rather than the final spectru
 \paragraph{Static profile path (\texttt{calculate\_static\_profile}).}
 When ion temperature is supplied and Doppler is enabled, constant-width components use direct Voigt kernels. Frequency-dependent kernels are Gaussian-convolved on a uniform energy work grid and interpolated back to the requested monotonic coordinates. No width or diagonal-operator request is discarded. Resolve the intrinsic kernels and enlarge the window to check convergence.
 
-Alternatively, leave \texttt{Ti\_ev} unset during the static calculation and use
+Alternatively, leave \texttt{Ti\_eV} unset during the static calculation and use
 the standalone wavelength-space helpers afterward:
 \begin{itemize}
-    \item \texttt{apply\_doppler\_broadening} — convolves with a Gaussian kernel of width $\Delta\lambda_D$; supply \texttt{wavelengths\_nm}, the wavelength density, \texttt{Ti\_ev}, the isotope \texttt{species}, and the physical center \texttt{lambda0\_nm}.
+    \item \texttt{apply\_doppler\_broadening} — convolves with a Gaussian kernel of width $\Delta\lambda_D$; supply \texttt{wavelengths\_nm}, the wavelength density, \texttt{Ti\_eV}, the isotope \texttt{species}, and the physical center \texttt{lambda0\_nm}.
     \item \texttt{apply\_instrument\_broadening(wavelengths\_nm, profile, fwhm\_nm)} — convolves with a Gaussian instrumental slit function.
 \end{itemize}
 Both standalone helpers operate on a \emph{uniform wavelength grid}; compute on or

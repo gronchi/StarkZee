@@ -204,7 +204,8 @@ def rosato(wavelengths_nm, n_u, n_l, B, Ne_m3, Te_eV, Ti_eV,
     from starkzee.utils import species_to_ZA
     from starkzee.models.analytical import _fwhm_doppler_nm, _SIGMA2FWHM, _nist_center_air_nm
 
-    if species.lower() not in ('h', 'hydrogen', 'd', 'deuterium'):
+    Z, A = species_to_ZA(species)
+    if Z != 1 or A not in (1, 2):
         raise ValueError("Rosato supports H and D Balmer lines only.")
     if n_l != 2 or not isinstance(n_u, (int, np.integer)) or n_u not in range(3, 8):
         raise ValueError("Rosato requires n_l=2 and integer n_u from 3 through 7.")
@@ -213,7 +214,6 @@ def rosato(wavelengths_nm, n_u, n_l, B, Ne_m3, Te_eV, Ti_eV,
             or not np.all(np.isfinite(wavelengths_nm)) or np.any(wavelengths_nm <= 0)
             or not (np.all(np.diff(wavelengths_nm) > 0) or np.all(np.diff(wavelengths_nm) < 0))):
         raise ValueError("Wavelengths must be positive, finite and strictly monotonic.")
-    _, A = species_to_ZA(species)
     # Isotope fudge: Rosato tables are for D; doubling T approximates halving mass (H)
     cc = 2 if A == 1 else 1
     dens_cm3 = Ne_m3 * 1e-6
@@ -221,7 +221,7 @@ def rosato(wavelengths_nm, n_u, n_l, B, Ne_m3, Te_eV, Ti_eV,
 
     d_idx, t_idx, b_idx = _set_bounds(dens_cm3, temp_eff, B)
 
-    lambda0_nm = _nist_center_air_nm(n_u, n_l, species, wavelengths_nm)
+    lambda0_nm = _nist_center_air_nm(n_u, n_l, A, wavelengths_nm)
     lambda0_m  = lambda0_nm * 1e-9
     freq_ctr   = C / lambda0_m
 
